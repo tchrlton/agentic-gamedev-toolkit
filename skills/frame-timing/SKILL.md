@@ -1,8 +1,18 @@
 ---
 name: frame-timing
-description: Diagnose frame pacing on a repeatable route
+description: Diagnose stutter and uneven frame delivery on a repeatable route.
 ---
 
-# Diagnose frame pacing on a repeatable route
+# Diagnose stutter and uneven frame delivery on a repeatable route
 
-Record frame durations in milliseconds after warmup. Compare identical camera paths at the same resolution. Check the tail and consecutive misses with the timing tool. Correlate a burst with simulation and rendering measurements before attributing the cause.
+## Establish the case
+
+Capture frame durations in milliseconds for a fixed camera route. Keep the first traversal separate from warmed runs. Match resolution, display mode, hardware and frame cap.
+
+## Test the explanation
+
+Compare the tail and longest uninterrupted run of misses. A steady average can hide consecutive misses. Align spikes with asset uploads, simulation and presentation traces before naming a cause.
+
+## Deliver evidence
+
+Report sample size, target, p95, misses and longest burst. Repeat the same route after changing one variable. In the toolkit checkout run node timing.mjs sample.json 60 for the input format.
