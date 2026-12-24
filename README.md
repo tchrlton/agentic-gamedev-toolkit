@@ -22,3 +22,19 @@ For general coding workflows and agent evaluations, see the [Agentic Engineering
 ## Decision
 
 Keep engine and playtest assumptions here so general agent tooling stays portable.
+
+## Analyze a long capture
+
+The existing JSON command needs only Node 22+. For a large capture, export one positive frame duration in milliseconds per line, with no header or blank lines. From a trusted checkout with Rust 1.85+ and a working host linker, run the following. Windows GNU works without MSVC.
+
+```sh
+npm run build:native
+node timing.mjs --native sample.txt 60
+npm run check:native
+```
+
+Rust reads the file line by line and keeps one numeric buffer for exact percentile selection. Memory still grows with frame count. The binary stays in .build and must be rebuilt after source changes.
+
+## Development
+
+Edit timing.mts and run `npm ci --ignore-scripts` followed by `npm run build:types`. Commit the generated timing.mjs so users can run it without a compiler. Run `node --test` for the portable checks.
