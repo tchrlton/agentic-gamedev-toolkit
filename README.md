@@ -4,7 +4,7 @@ Original skills for evaluating gameplay changes. No third-party bundles or engin
 
 [Browse all 12 skills and external alternatives](resources/README.md). Start with playability-audit when the problem is unclear. For a focused review, choose the skill that matches the symptom.
 
-Copy a selected folder under .agents/skills or .claude/skills in a project, keeping the MIT notice. Run node timing.mjs sample.json 60 to analyze a JSON array of frame durations in milliseconds with Node 22+. Run node --test to check it. The sample is synthetic. See [measurement notes](docs/measurements.md) for earlier observations.
+Copy a selected folder under .agents/skills or .claude/skills in a project, keeping the MIT notice. Run node timing.mjs sample.json 60 to analyze a JSON array of frame durations in milliseconds with Node 22+. Run node --test to check it. The sample is synthetic.
 
 ## Quick start
 
