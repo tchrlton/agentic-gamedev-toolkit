@@ -13,4 +13,6 @@ node evals/run.mjs --model haiku --trials 4 --only unknown-build --no-skills
 
 Use `--only` to select case IDs by regular expression. The no-skills run includes behavior cases only. Change one variable at a time and use the same fixture versions, model and trial counts for each variant. For a description comparison, copy this eval directory to a separate baseline worktree and run the same command there.
 
+The runner stops a trial that would bill an API key, and one that produces no result within `--timeout` seconds (default 300).
+
 Record failed checks and runner errors separately. The runner exits with 1 for completed trials that failed a check and 2 for runner errors, which can include provider usage limits. Preserve the attempted count and label the provider when comparing results.
