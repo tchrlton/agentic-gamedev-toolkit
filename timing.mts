@@ -16,7 +16,8 @@ export function timing(frames: readonly number[], fps:number): Summary {
     if (ms > budgetMs) { misses++; burst++; } else burst = 0;
     longest = Math.max(longest, burst);
   }
-  const sorted = [...frames].sort((a,b) => a-b);
+  // A typed array sorts numerically without calling back into JavaScript for every comparison.
+  const sorted = new Float64Array(frames).sort();
   return { budgetMs, misses, longest, p95Ms: sorted[frames.length - Math.floor(frames.length / 20) - 1]! };
 }
 
