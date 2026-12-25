@@ -1,0 +1,7 @@
+{
+  "areas": ["playtesting","game-feel","animation","readability","onboarding","saves","performance","release","skills","evals"],
+  "priorities": ["low","medium","high","critical"],
+  "stages": ["discovered","investigating","documented","evaluating","ready-for-review","approved","implemented","validated","deferred","rejected"],
+  "limit": 3,
+  "staleDays": 30
+}

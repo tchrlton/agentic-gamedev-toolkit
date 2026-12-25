@@ -1,0 +1,21 @@
+name: Research review
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Research issue number to retry
+        required: true
+        type: number
+permissions: {}
+jobs:
+  review:
+    permissions:
+      contents: read
+      issues: write
+    uses: tchrlton/agentic-engineering-toolkit/.github/workflows/research.yml@b37864000da71e00908bda48fe856118af7b1f5e
+    with:
+      issue: ${{ fromJSON(inputs.issue || '0') }}
+      checks: node --test
+      toolkit-ref: b37864000da71e00908bda48fe856118af7b1f5e
