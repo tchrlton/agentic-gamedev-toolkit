@@ -11,10 +11,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let (mut misses, mut longest, mut burst) = (0usize, 0usize, 0usize);
     let mut frames = Vec::new();
-    for (i, line) in io::stdin().lock().lines().enumerate() {
-        let ms: f64 = line?.trim().parse()?;
+    let mut input = io::stdin().lock();
+    let mut line = String::new();
+    while input.read_line(&mut line)? != 0 {
+        let ms: f64 = line.trim().parse()?;
         if !ms.is_finite() || ms <= 0.0 {
-            return Err(format!("invalid frame at line {}", i + 1).into());
+            return Err(format!("invalid frame at line {}", frames.len() + 1).into());
         }
         if ms > budget {
             misses += 1;
@@ -24,6 +26,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             burst = 0;
         }
         frames.push(ms);
+        line.clear();
     }
     if frames.is_empty() {
         return Err("empty capture".into());
