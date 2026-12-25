@@ -1,6 +1,6 @@
 ---
 name: motion-review
-description: Review character weight, contacts, transitions and loop seams from gameplay footage.
+description: Review character weight, contacts, transitions and loop seams from gameplay footage. Use when feet slide, poses pop or snap, or a character moves without weight.
 ---
 
 # Review character weight, contacts, transitions and loop seams from gameplay footage
