@@ -36,3 +36,17 @@ test("the command reads captures saved by PowerShell and explains bad input in o
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("p95 matches nearest rank across ties and rank boundaries without reordering frames", () => {
+  for (const n of [19, 20, 21, 39, 40, 41, 1000]) {
+    const frames = Object.freeze(Array.from({length:n}, (_,i) => (i * 17 % 53 + 1) / 2));
+    const sorted = [...frames].sort((a,b) => a-b);
+    assert.equal(timing(frames,60).p95Ms, sorted[Math.ceil(n * 0.95) - 1]);
+  }
+});
+
+test("p95 stays exact when successive midpoint pivots are the smallest values", () => {
+  // Pivots 1, 2, 3 and 4 leave the other 16 values for the fallback sort.
+  const frames = [20,3,18,17,16,15,14,13,12,1,2,4,8,7,6,5,9,10,11,19];
+  assert.equal(timing(frames,60).p95Ms, 19);
+});

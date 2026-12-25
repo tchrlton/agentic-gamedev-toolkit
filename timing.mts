@@ -6,6 +6,34 @@ import { execFileSync } from "node:child_process";
 type Summary = { budgetMs:number; misses:number; longest:number; p95Ms:number };
 const positive = (n:number) => Number.isFinite(n) && n > 0;
 
+function p95(frames: readonly number[]): number {
+  const values = new Float64Array(frames);
+  const rank = values.length - Math.floor(values.length / 20) - 1;
+  let lo = 0, hi = values.length - 1;
+  // Bound the work on bad pivots, then sort only the remaining range.
+  let remaining = 4 * values.length;
+  while (lo < hi && remaining >= hi - lo + 1) {
+    remaining -= hi - lo + 1;
+    const pivot = values[Math.floor((lo + hi) / 2)]!;
+    let i = lo, j = hi;
+    while (i <= j) {
+      while (values[i]! < pivot) i++;
+      while (values[j]! > pivot) j--;
+      if (i <= j) {
+        const left = values[i]!;
+        values[i++] = values[j]!;
+        values[j--] = left;
+      }
+    }
+    // Only one side can contain the rank. The gap contains pivot values.
+    if (rank <= j) hi = j;
+    else if (rank >= i) lo = i;
+    else return pivot;
+  }
+  if (lo < hi) values.subarray(lo, hi + 1).sort();
+  return values[rank]!;
+}
+
 export function timing(frames: readonly number[], fps:number): Summary {
   const budgetMs = 1000 / fps;
   if (!Array.isArray(frames) || !frames.length || !positive(fps) || !positive(budgetMs))
@@ -16,8 +44,7 @@ export function timing(frames: readonly number[], fps:number): Summary {
     if (ms > budgetMs) { misses++; burst++; } else burst = 0;
     longest = Math.max(longest, burst);
   }
-  const sorted = [...frames].sort((a,b) => a-b);
-  return { budgetMs, misses, longest, p95Ms: sorted[frames.length - Math.floor(frames.length / 20) - 1]! };
+  return { budgetMs, misses, longest, p95Ms: p95(frames) };
 }
 
 // Windows PowerShell 5.1 redirects write UTF-16, and some editors add a byte order mark.
