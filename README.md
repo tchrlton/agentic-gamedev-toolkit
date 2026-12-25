@@ -19,6 +19,18 @@ The sample has three missed frames at 60 FPS, with two consecutive misses in the
 
 For general coding workflows and agent evaluations, see the [Agentic Engineering Toolkit](https://github.com/tchrlton/agentic-engineering-toolkit).
 
+Captures saved with a Windows PowerShell redirect (UTF-16) work too. Unusable input prints one line and exits with code 2.
+
+## Keep evidence tied to its build
+
+A capture, screenshot or playtest note is only comparable while you know which build produced it. Save these next to each result:
+
+- the commit, and whether files were uncommitted when the run started and ended
+- the command, scene, seed or save, and quality settings
+- the device, renderer, resolution and frame cap
+
+If that is missing, call the result unknown and capture again. Run timing captures one at a time, because another GPU job changes the numbers. The [Agentic Engineering Toolkit](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/tools/README.md) has a helper that checks whether an earlier run still matches your files.
+
 ## Decision
 
 Keep engine and playtest assumptions here so general agent tooling stays portable.

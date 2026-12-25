@@ -7,7 +7,7 @@ description: Assess release readiness of a packaged game and its upgrade path.
 
 ## Establish the case
 
-Identify the exact build, platform and candidate artifact. Install it on a clean target without editor files. Test first launch, input, first save and restart. Repeat with a disposable profile from the previous release.
+Identify the exact build, platform and candidate artifact. Record a hash of the packaged file, and repeat any check that ran on a file with a different hash. Install it on a clean target without editor files. Test first launch, input, first save and restart. Repeat with a disposable profile from the previous release.
 
 ## Test the explanation
 
