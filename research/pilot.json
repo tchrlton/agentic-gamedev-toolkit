@@ -3,5 +3,9 @@
   "priorities": ["low","medium","high","critical"],
   "stages": ["discovered","investigating","documented","evaluating","ready-for-review","approved","implemented","validated","deferred","rejected"],
   "limit": 3,
-  "staleDays": 30
+  "staleDays": 30,
+  "watchlist": "research/sources.md",
+  "reports": ".build/research",
+  "everyRun": ["Engine releases", "Art tools"],
+  "rotate": 3
 }
