@@ -1,6 +1,6 @@
 ---
 name: action-feedback
-description: Make accepted, rejected and pending actions distinguishable to the player.
+description: Make accepted, rejected and pending actions distinguishable to the player. Use when players repeat an input, wait for nothing or cannot tell whether an action worked.
 ---
 
 # Make accepted, rejected and pending actions distinguishable to the player
