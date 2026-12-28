@@ -10,6 +10,8 @@ Keep agent usage figures out of this toolkit. They described how sessions ran, n
 
 Call the engineering toolkit's research workflow at a pinned commit instead of copying it. Both toolkits then share one approval gate. Keep game areas and experiments here.
 
+Read the web.dev and Chrome for Developers blogs through their RSS feeds. Their blog pages load the article list with JavaScript, so a run without a browser got only the menu and could still mark the source checked.
+
 ## Screenshot readiness lesson
 
 - Revision `0bfae232519cbb70d92c16e0267f72c20c777ebb` with local documentation edits.
