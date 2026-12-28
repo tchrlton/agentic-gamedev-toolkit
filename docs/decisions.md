@@ -9,3 +9,11 @@ Accept UTF-16 and marked UTF-8 in the JSON reader, because Windows PowerShell 5.
 Keep agent usage figures out of this toolkit. They described how sessions ran, not how games play, and could not show cost or savings. The advice drawn from them is in the [engineering toolkit's context guide](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/workflow/CONTEXT.md).
 
 Call the engineering toolkit's research workflow at a pinned commit instead of copying it. Both toolkits then share one approval gate. Keep game areas and experiments here.
+
+## Screenshot readiness lesson
+
+- Revision `0bfae232519cbb70d92c16e0267f72c20c777ebb` with local documentation edits.
+- Source evidence from Ward 13's `check.mjs` line 17 shows the 850 ms pause after the `Sound On` label and before `art/menu.jpg`.
+- `node --test catalog.test.mjs` passed. The JavaScript extracted from the [lesson](../skills/transition-readiness/SKILL.md) also passed a stub Playwright page check. It captured after delayed readiness and reported `pending` without capturing on timeout.
+- Browser and renderer behavior remain unverified. The documented state marker is a sample for toolkit readers.
+- Next local check is `node --test catalog.test.mjs`.
