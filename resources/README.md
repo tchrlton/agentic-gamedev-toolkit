@@ -1,6 +1,6 @@
 # Game development resources
 
-These original local workflows cover the twelve disciplines formerly bundled with the engineering toolkit. The right column links to independent alternatives in [GameDev Craft by Nemanja Dragun](https://github.com/ndragun92/gamedev-craft). Links are pinned for reproducibility. No upstream skill is shipped here. Review instructions and licenses before installing external material.
+Choose a local skill by the symptom you see during play. These twelve original workflows cover the disciplines formerly bundled with the engineering toolkit. The right column links to pinned alternatives in [GameDev Craft by Nemanja Dragun](https://github.com/ndragun92/gamedev-craft). This toolkit ships only the local skills. Review the instructions and license before installing an external skill.
 
 | Local skill | When to use it | GameDev Craft |
 |---|---|---|
@@ -16,6 +16,10 @@ These original local workflows cover the twelve disciplines formerly bundled wit
 | [checkpoint-safety](../skills/checkpoint-safety/SKILL.md) | Check retry, respawn and save recovery for lost progress or duplicated state | [recovery](https://github.com/ndragun92/gamedev-craft/tree/81f8576c1e7e24d97fc2ea39621a369d3888f760/skills/gamedev-craft-recovery) |
 | [release-rehearsal](../skills/release-rehearsal/SKILL.md) | Assess release readiness of a packaged game and its upgrade path | [shipping](https://github.com/ndragun92/gamedev-craft/tree/81f8576c1e7e24d97fc2ea39621a369d3888f760/skills/gamedev-craft-shipping) |
 | [scene-readability](../skills/scene-readability/SKILL.md) | Determine whether players can identify routes, hazards and interactable objects | [visual-readability](https://github.com/ndragun92/gamedev-craft/tree/81f8576c1e7e24d97fc2ea39621a369d3888f760/skills/gamedev-craft-visual-readability) |
+
+## Writing for games
+
+Use [game-writing](../skills/game-writing/SKILL.md) for game READMEs, player instructions, interface text, and story copy. Check the wording where it appears in play.
 
 ## Further reading
 
