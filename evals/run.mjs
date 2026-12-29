@@ -13,7 +13,10 @@ const { values } = parseArgs({ options: {
 } });
 const trials = Number(values.trials);
 if (!Number.isSafeInteger(trials) || trials < 1) throw Error("--trials must be a positive integer");
-if (!(Number(values.timeout) > 0)) throw Error("--timeout must be a positive number of seconds");
+// Node replaces out-of-range delays with a 1 ms timer.
+const timeoutMs = Number(values.timeout) * 1000;
+if (!(timeoutMs >= 1 && timeoutMs <= 2_147_483_647))
+  throw Error("--timeout must be between 0.001 and 2147483.647 seconds");
 const root = fileURLToPath(new URL("..", import.meta.url));
 const selection = new RegExp(values.only);
 const cases = JSON.parse(readFileSync(new URL("cases.json", import.meta.url), "utf8"))
@@ -31,7 +34,7 @@ function findClaude() {
   try { listed = execFileSync("where.exe", ["claude"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch {}
   for (const found of listed.trim().split(/\r?\n/).filter(Boolean))
     for (const file of [found, join(dirname(found), "node_modules/@anthropic-ai/claude-code/bin/claude.exe")])
-      if (file.endsWith(".exe") && existsSync(file)) return file;
+      if (/\.exe$/i.test(file) && existsSync(file)) return file;
   throw Error("Install Claude Code first");
 }
 const claude = findClaude();
@@ -63,7 +66,7 @@ function attempt(c) {
     let skill = null, answer, buffer = "", interruptedForRouting = false, failure = "";
     const fail = reason => { failure ||= reason; };
     const stop = reason => { fail(reason); child.kill(); };
-    const timer = setTimeout(() => stop(`no result after ${values.timeout} s`), Number(values.timeout) * 1000);
+    const timer = setTimeout(() => stop(`no result after ${values.timeout} s`), timeoutMs);
     child.on("error", error => fail(error.message));
     // A child that exits early can close stdin before the prompt is delivered.
     child.stdin.on("error", error => fail(error.message));
