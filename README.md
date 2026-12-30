@@ -23,6 +23,16 @@ For general coding workflows and agent evaluations, see the [Agentic Engineering
 
 Captures saved with a Windows PowerShell redirect (UTF-16) work too. Unusable input prints one line and exits with code 2.
 
+## Draw and review sprites
+
+[sprite-builder](skills/sprite-builder/SKILL.md) draws a sprite with Aseprite, a Blender reference render or a text grid. It then measures the result against three to five of the game's existing sprites:
+
+```sh
+node sprite.mjs new.png --ref path/to/reference-frames
+```
+
+The script reads PNGs with Node built-ins only. It reports body size, rows below the feet, colour count, part-transparent and isolated pixels, and how much of the outline uses the darkest colour, then lists each measure outside the references' range. A separate [sprite-art-director](skills/sprite-art-director/SKILL.md) review returns up to five suggestions, and the owner chooses which to apply. Open [tools/compare.html](tools/compare.html) to drag a divider between the old and new versions or show changed pixels.
+
 ## Keep evidence tied to its build
 
 A capture, screenshot or playtest note is only comparable while you know which build produced it. Save these next to each result:

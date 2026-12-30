@@ -23,3 +23,5 @@ Read the web.dev and Chrome for Developers blogs through their RSS feeds. Their 
 - `node --test catalog.test.mjs` passed. The JavaScript extracted from the [lesson](../skills/transition-readiness/SKILL.md) also passed a stub Playwright page check. It captured after delayed readiness and reported `pending` without capturing on timeout.
 - Browser and renderer behavior remain unverified. The documented state marker is a sample for toolkit readers.
 - Next local check is `node --test catalog.test.mjs`.
+
+Add sprite drawing as a builder skill and a separate reviewer skill. The reviewer runs in a fresh context so it judges the drawing rather than the drawing session, and it suggests changes instead of making them. The builder offers three backends behind one name, because projects differ in which art tools they have. `sprite.mjs` compares against the project's own sprites rather than fixed thresholds, since palettes and outline styles vary by game. It flags differences for review and does not pass or fail art.

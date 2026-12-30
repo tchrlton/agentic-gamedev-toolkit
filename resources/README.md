@@ -23,6 +23,10 @@ Choose a local skill by the symptom you see during play. These twelve original w
 
 Use [game-writing](../skills/game-writing/SKILL.md) for game READMEs, player instructions, interface text, and story copy. Check the wording where it appears in play.
 
+## Making sprites
+
+Use [sprite-builder](../skills/sprite-builder/SKILL.md) to draw a missing sprite or pose and measure it against the game's own sprites with `node sprite.mjs`. Then run [sprite-art-director](../skills/sprite-art-director/SKILL.md) in a fresh context. It returns up to five ranked suggestions for the owner to accept or reject. [tools/compare.html](../tools/compare.html) shows two versions with a draggable divider and a pixel diff.
+
 ## Further reading
 
 - [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/full-list/) for alternative controls, cues and pacing.
