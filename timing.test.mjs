@@ -6,6 +6,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readCapture, timing } from "./timing.mjs";
 
+test("equal miss counts and p95 can conceal a longer hitch", () => {
+  const spaced = timing([11, 9, 11, 9], 100);
+  const together = timing([11, 11, 9, 9], 100);
+  assert.equal(spaced.longest, 1);
+  assert.equal(together.longest, 2);
+  assert.equal(spaced.misses, together.misses);
+  assert.equal(spaced.p95Ms, together.p95Ms);
+});
+
 test("count late frames without merging separate bursts", () => {
   assert.deepEqual(timing([10,12,13,10,11],100), {budgetMs:10, misses:3, longest:2, p95Ms:13});
   // A sort that compares text would put 9 after 11.
