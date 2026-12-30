@@ -11,6 +11,7 @@
     "newLine": "lf"
   },
   "files": [
-    "timing.mts"
+    "timing.mts",
+    "sprite.mts"
   ]
 }
