@@ -14,6 +14,8 @@ Call the engineering toolkit's research workflow at a pinned commit instead of c
 
 Read the web.dev and Chrome for Developers blogs through their RSS feeds. Their blog pages load the article list with JavaScript, so a run without a browser got only the menu and could still mark the source checked.
 
+Write property tests with `node:test` and a small seeded generator instead of fast-check. The quick start and the CI Node job run `node --test` on a fresh clone without installing packages. A failure prints its seed and a shrunk case. The TypeScript and Rust timing must agree on generated captures. `node --test` skips that check, with a reason, when the native binary is missing or older than its source. `npm run check:native` runs 500 cases and fails instead of skipping. See the [verification audit](verification-audit.md).
+
 ## Screenshot readiness lesson
 
 - Revision `0bfae232519cbb70d92c16e0267f72c20c777ebb` with local documentation edits.
