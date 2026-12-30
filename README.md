@@ -1,12 +1,10 @@
 # Agentic Game Development Toolkit
 
-Use these original skills to evaluate gameplay changes such as delayed controls, unclear scenes, and uneven frame timing. The toolkit has no third-party bundles or engine dependencies.
+Original agent skills for playtesting, scene readability and input feel, plus a dependency-free frame timing analyzer.
 
-Start with `playability-audit` when you can’t name the problem yet. If you already know the symptom, [browse the 12 gameplay skills and external alternatives](resources/README.md) for a focused check.
+[Skill catalog](resources/README.md) · [Game writing](skills/game-writing/SKILL.md) · [Evals](evals/README.md) · [Engineering toolkit](https://github.com/tchrlton/agentic-engineering-toolkit)
 
-Copy the skill folder into your project's `.agents/skills` or `.claude/skills` and keep the MIT notice. For game READMEs, prompts, menus, and story text, use [game-writing](skills/game-writing/SKILL.md).
-
-The timing analyzer reads a JSON array of frame durations in milliseconds and requires Node 22+. The quick start uses a synthetic capture.
+Copy a skill folder into your project’s `.agents/skills` or `.claude/skills` and keep the MIT notice. Start with `playability-audit` when you can’t name the problem yet. The timing analyzer reads a JSON array of frame durations in milliseconds and needs Node 22+.
 
 ## Quick start
 
@@ -17,11 +15,32 @@ node timing.mjs sample.json 60
 node --test
 ```
 
-The sample has three missed frames at 60 FPS, with two consecutive misses in the longest burst. The 95th percentile is 22 ms.
+The sample prints:
+
+```text
+Frame budget  16.67 ms (60 FPS)
+Missed        3 frames
+Longest burst 2 in a row
+p95           22 ms
+```
+
+Three of the six frames are over the 60 FPS budget, two of them back to back. The 95th percentile is 22 ms.
+
+[Would you ship this dodge?](docs/dodge.md) Run a two-location exercise where matching percentiles hide a longer hitch. Try the failing capture, then reuse the route check with your own frame times.
 
 For general coding workflows and agent evaluations, see the [Agentic Engineering Toolkit](https://github.com/tchrlton/agentic-engineering-toolkit).
 
 Captures saved with a Windows PowerShell redirect (UTF-16) work too. Unusable input prints one line and exits with code 2.
+
+## Draw and review sprites
+
+[sprite-builder](skills/sprite-builder/SKILL.md) draws a sprite with Aseprite, a Blender reference render or a text grid. It then measures the result against three to five of the game's existing sprites:
+
+```sh
+node sprite.mjs new.png --ref path/to/reference-frames
+```
+
+The script reads PNGs with Node built-ins only. It reports body size, rows below the feet, colour count, part-transparent and isolated pixels, and how much of the outline uses the darkest colour, then lists each measure outside the references' range. A separate [sprite-art-director](skills/sprite-art-director/SKILL.md) review returns up to five suggestions, and the owner chooses which to apply. Open [tools/compare.html](tools/compare.html) to drag a divider between the old and new versions or show changed pixels.
 
 ## Keep evidence tied to its build
 
@@ -47,4 +66,4 @@ Rust reads the file line by line and keeps one numeric buffer for exact percenti
 
 ## Development
 
-Edit timing.mts and run `npm ci --ignore-scripts` followed by `npm run build:types`. Commit the generated timing.mjs so users can run it without a compiler. Run `node --test` for the portable checks.
+Edit timing.mts and run `npm ci --ignore-scripts` followed by `npm run check`, which rebuilds timing.mjs and runs the portable tests. Commit the generated timing.mjs so users can run it without a compiler.
