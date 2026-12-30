@@ -51,4 +51,4 @@ Rust reads the file line by line and keeps one numeric buffer for exact percenti
 
 ## Development
 
-Edit timing.mts and run `npm ci --ignore-scripts` followed by `npm run build:types`. Commit the generated timing.mjs so users can run it without a compiler. Run `node --test` for the portable checks.
+Edit timing.mts and run `npm ci --ignore-scripts` followed by `npm run check`, which rebuilds timing.mjs and runs the portable tests. Commit the generated timing.mjs so users can run it without a compiler.
