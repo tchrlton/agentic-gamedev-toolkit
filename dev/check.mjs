@@ -1,5 +1,6 @@
 import { timing, nativeTiming } from "../timing.mjs";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,3 +21,7 @@ try {
 } finally {
   rmSync(dir,{recursive:true,force:true});
 }
+// Generated captures, with a skip treated as a failure. TIMING_SEED repeats a reported failure.
+execFileSync(process.execPath, ["--test", "timing.native.test.mjs"], {
+  stdio:"inherit", env:{...process.env, REQUIRE_NATIVE:"1", TIMING_RUNS:process.env.TIMING_RUNS || "500"}
+});
