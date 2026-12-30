@@ -24,7 +24,13 @@ The [plan](../examples/dodge/plan.json) fixes a 50 FPS target, so a frame misses
 
 The courtyard passes both times. In the second bridge sample we moved the 24 ms frame away from the 22 ms frame. Sorting for p95 erases that change in order. A burst of two means two intervals over budget. It does **not** measure how long input was blocked.
 
-Try removing the bridge row from a copy of the passing capture. The check still exits 1. Every planned window needs the exact sample count. A duplicate courtyard cannot fill in for the bridge. Invalid plans, duplicate or unexpected windows and malformed captures exit 2.
+What if the recorder stopped after the courtyard? Try the same plan with only the passing courtyard window.
+
+```sh
+node timing.mjs --route examples/dodge/plan.json examples/dodge/courtyard-only.json
+```
+
+The courtyard passes. The bridge reports `expected 20 frames, got 0` and the command exits 1. Every planned window needs the exact sample count. A duplicate courtyard cannot fill in for the bridge. Invalid plans, duplicate or unexpected windows and malformed captures exit 2.
 
 ## Make the decision in your game
 

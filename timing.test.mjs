@@ -24,7 +24,7 @@ test("check the full route even when one location meets the budget", () => {
     assert.throws(() => checkRoute({...plan, ...change}, []), /Expected/);
 });
 
-test("the dodge exercise fails only the consecutive misses on the bridge", () => {
+test("the dodge exercise rejects a bridge with clustered misses or no capture", () => {
   const run = name => spawnSync(process.execPath, ["timing.mjs", "--route",
     "examples/dodge/plan.json", "examples/dodge/" + name + ".json"], { encoding:"utf8" });
   for (const [name, status] of [["clustered",1], ["spaced",0]]) {
@@ -34,6 +34,11 @@ test("the dodge exercise fails only the consecutive misses on the bridge", () =>
     assert.deepEqual(rows.map(r => [r.id, r.pass, r.p95Ms, r.misses, r.longest]),
       [["courtyard",true,22,2,1], ["bridge",status === 0,22,2,status + 1]]);
   }
+  const partial = run("courtyard-only");
+  assert.equal(partial.status, 1);
+  const [courtyard, bridge] = partial.stdout.trim().split("\n").map(line => JSON.parse(line));
+  assert.equal(courtyard.pass, true);
+  assert.deepEqual(bridge, {id:"bridge", pass:false, reason:"expected 20 frames, got 0"});
   assert.equal(run("plan").status, 2);
 });
 

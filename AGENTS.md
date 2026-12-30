@@ -1,3 +1,5 @@
 ## Evaluating toolkit changes
 
-For gameplay diagnostics and frame captures, use [design-principles](.agents/skills/design-principles/SKILL.md) to resolve a tradeoff, [project-goals](.agents/skills/project-goals/SKILL.md) to set the acceptance bar, [empirical-research](.agents/skills/empirical-research/SKILL.md) to test an uncertain claim. Load only what the decision needs.
+These skills are optional for gameplay diagnostics and frame captures. Choose [design-principles](.agents/skills/design-principles/SKILL.md) for a tradeoff, [project-goals](.agents/skills/project-goals/SKILL.md) for an acceptance bar or [empirical-research](.agents/skills/empirical-research/SKILL.md) for an uncertain claim.
+
+For recurring player reports, [turn the correction into a replayable example](docs/dodge.md#when-a-tester-corrects-the-decision) and cover the failure in the relevant test.
