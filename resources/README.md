@@ -1,5 +1,7 @@
 # Game development resources
 
+For a hands-on timing lesson, [compare two dodge captures](../docs/dodge.md) and decide whether a fix is ready for a player test.
+
 Choose a local skill by the symptom you see during play. These twelve original workflows cover the disciplines formerly bundled with the engineering toolkit. The right column links to pinned alternatives in [GameDev Craft by Nemanja Dragun](https://github.com/ndragun92/gamedev-craft). This toolkit ships only the local skills. Review the instructions and license before installing an external skill.
 
 | Local skill | When to use it | GameDev Craft |

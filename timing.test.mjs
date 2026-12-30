@@ -4,7 +4,38 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readCapture, timing } from "./timing.mjs";
+import { checkRoute, readCapture, timing } from "./timing.mjs";
+
+test("check the full route even when one location meets the budget", () => {
+  const plan = { fps:100, frames:4, maxMisses:2, maxBurst:1, windows:["one","two"] };
+  const one = { id:"one", frames:[11,10,11,10] };
+  const two = { id:"two", frames:[11,11,10,10] };
+  const passes = captures => checkRoute(plan, captures).map(row => row.pass);
+  assert.deepEqual(passes([two,one]), [true,false]);
+  assert.deepEqual(passes([]), [false,false]);
+  assert.deepEqual(passes([one]), [true,false]);
+  for (const frames of [[], [10], [10,10,10,10,10]])
+    assert.deepEqual(passes([one,{id:"two", frames}]), [true,false]);
+  assert.equal(checkRoute({...plan, maxMisses:1}, [one])[0].pass, false);
+  assert.throws(() => passes([one,one]), /duplicate/);
+  assert.throws(() => passes([{id:"unknown",frames:[]}]), /Unexpected/);
+  assert.throws(() => passes([{id:"one",frames:[1,0,1,1]}]), /positive/);
+  for (const change of [{windows:[]}, {windows:["one","one"]}, {frames:0}, {maxBurst:-1}, {fps:0}])
+    assert.throws(() => checkRoute({...plan, ...change}, []), /Expected/);
+});
+
+test("the dodge exercise fails only the consecutive misses on the bridge", () => {
+  const run = name => spawnSync(process.execPath, ["timing.mjs", "--route",
+    "examples/dodge/plan.json", "examples/dodge/" + name + ".json"], { encoding:"utf8" });
+  for (const [name, status] of [["clustered",1], ["spaced",0]]) {
+    const result = run(name);
+    assert.equal(result.status, status);
+    const rows = result.stdout.trim().split("\n").map(line => JSON.parse(line));
+    assert.deepEqual(rows.map(r => [r.id, r.pass, r.p95Ms, r.misses, r.longest]),
+      [["courtyard",true,22,2,1], ["bridge",status === 0,22,2,status + 1]]);
+  }
+  assert.equal(run("plan").status, 2);
+});
 
 test("equal miss counts and p95 can conceal a longer hitch", () => {
   const spaced = timing([11, 9, 11, 9], 100);

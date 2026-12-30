@@ -1,5 +1,7 @@
 # Decisions
 
+Check each named action window against a fixed plan in the [dodge exercise](dodge.md). A pooled percentile loses frame order and a passing location can hide a missing one. Keep the visible response as a separate playtest because durations alone cannot establish it.
+
 Add game writing as a separate skill for player-facing text, narrative, and game documentation. Gameplay audits still diagnose whether the problem is wording, placement, timing, or design. The twelve historical mappings remain intact.
 
 Cover the twelve historical disciplines through independently written player tests. Keep external alternatives link-only so readers choose what to install and can verify provenance. Preserve the three existing skill names for compatibility.
