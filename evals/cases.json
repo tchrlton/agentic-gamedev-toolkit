@@ -1,4 +1,5 @@
 [
+  {"id":"route-playthrough","skill":"playthrough-qa","prompt":"My pull request changes the inventory screen. Before review, play through it on the build and show the reviewer what changed."},
   {"id":"route-audit","skill":"playability-audit","prompt":"I played this build for ten minutes and something is off, but I can't say what. Where do I start?"},
   {"id":"route-motion","skill":"motion-review","prompt":"The hero's feet slide when she stops running, and the idle loop pops. Help me work out why."},
   {"id":"route-input","skill":"input-feel","prompt":"Players say their jump presses get eaten just before landing. How should I track that down?"},
