@@ -4,7 +4,8 @@ import test from "node:test";
 
 test("the original skill catalog maps every discipline to a separate external reference", () => {
   const index = readFileSync("resources/README.md","utf8");
-  const names = readdirSync("skills").filter(name => name !== "game-writing");
+  const extra = ["game-writing", "sprite-builder", "sprite-art-director"];
+  const names = readdirSync("skills").filter(name => !extra.includes(name));
   assert.equal(names.length,12);
   const references = new Set();
   for (const name of names) {
@@ -18,6 +19,8 @@ test("the original skill catalog maps every discipline to a separate external re
     assert.match(skill,/^description: [^:\n]+$/m);
   }
   assert.equal(references.size,12);
-  assert.match(index, /\]\(\.\.\/skills\/game-writing\/SKILL\.md\)/);
-  assert.match(readFileSync("skills/game-writing/SKILL.md", "utf8"), /^name: game-writing\r?$/m);
+  for (const name of extra) {
+    assert.ok(index.includes("](../skills/"+name+"/SKILL.md)"), name+" is listed in the resource index");
+    assert.match(readFileSync("skills/"+name+"/SKILL.md", "utf8"), new RegExp("^name: "+name+"\\r?$", "m"));
+  }
 });
