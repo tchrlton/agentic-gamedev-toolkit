@@ -1,12 +1,10 @@
 # Agentic Game Development Toolkit
 
-Use these original skills to evaluate gameplay changes such as delayed controls, unclear scenes, and uneven frame timing. The toolkit has no third-party bundles or engine dependencies.
+Original agent skills for playtesting, scene readability and input feel, plus a dependency-free frame timing analyzer.
 
-Start with `playability-audit` when you can’t name the problem yet. If you already know the symptom, [browse the 12 gameplay skills and external alternatives](resources/README.md) for a focused check.
+[Skill catalog](resources/README.md) · [Game writing](skills/game-writing/SKILL.md) · [Evals](evals/README.md) · [Engineering toolkit](https://github.com/tchrlton/agentic-engineering-toolkit)
 
-Copy the skill folder into your project's `.agents/skills` or `.claude/skills` and keep the MIT notice. For game READMEs, prompts, menus, and story text, use [game-writing](skills/game-writing/SKILL.md).
-
-The timing analyzer reads a JSON array of frame durations in milliseconds and requires Node 22+. The quick start uses a synthetic capture.
+Copy a skill folder into your project’s `.agents/skills` or `.claude/skills` and keep the MIT notice. Start with `playability-audit` when you can’t name the problem yet. The timing analyzer reads a JSON array of frame durations in milliseconds and needs Node 22+.
 
 ## Quick start
 
