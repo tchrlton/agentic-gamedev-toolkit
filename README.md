@@ -15,7 +15,16 @@ node timing.mjs sample.json 60
 node --test
 ```
 
-The sample has three missed frames at 60 FPS, with two consecutive misses in the longest burst. The 95th percentile is 22 ms.
+The sample prints:
+
+```text
+Frame budget  16.67 ms (60 FPS)
+Missed        3 frames
+Longest burst 2 in a row
+p95           22 ms
+```
+
+Three of the six frames are over the 60 FPS budget, two of them back to back. The 95th percentile is 22 ms.
 
 [Would you ship this dodge?](docs/dodge.md) Run a two-location exercise where matching percentiles hide a longer hitch. Try the failing capture, then reuse the route check with your own frame times.
 

@@ -81,6 +81,15 @@ export function nativeTiming(file:string, fps:number): Summary {
   } finally { closeSync(fd); }
 }
 
+export function describe(s: Summary, fps:number): string {
+  return [
+    `Frame budget  ${s.budgetMs.toFixed(2)} ms (${fps} FPS)`,
+    `Missed        ${s.misses} frames`,
+    `Longest burst ${s.longest} in a row`,
+    `p95           ${s.p95Ms} ms`
+  ].join("\n");
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const native = args[0] === "--native";
@@ -94,7 +103,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else {
       if (!file || args.length !== 2 || file === "--route")
         throw Error("Expected capture.json FPS, --native capture.txt FPS or --route plan.json captures.json");
-      console.log(native ? nativeTiming(file,Number(fps)) : timing(readCapture(file), Number(fps)));
+      const rate = Number(fps);
+      console.log(describe(native ? nativeTiming(file, rate) : timing(readCapture(file), rate), rate));
     }
   } catch (error) {
     // The native reader explains itself on stderr. Otherwise the message is enough.

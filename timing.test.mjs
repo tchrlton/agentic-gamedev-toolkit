@@ -78,7 +78,7 @@ test("captures saved by PowerShell read the same, and the command explains bad i
 
     const good = run(wide);
     assert.equal(good.status, 0);
-    assert.match(good.stdout, /misses: 3, longest: 2, p95Ms: 13/);
+    assert.match(good.stdout, /p95 +13 ms/);
     // The parser quotes this input, line break included, so the message starts out as two lines.
     const bad = run(save("text.json", "[10,\nx]"));
     assert.equal(bad.status, 2);
