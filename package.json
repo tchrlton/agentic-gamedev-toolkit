@@ -10,7 +10,8 @@
     "build:types": "tsc -p tsconfig.json",
     "build:native": "node dev/build.mjs",
     "check:native": "node dev/check.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "check": "npm run build:types && node --test"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
