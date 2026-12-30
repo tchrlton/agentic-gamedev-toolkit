@@ -19,6 +19,10 @@ Choose a local skill by the symptom you see during play. These twelve original w
 | [release-rehearsal](../skills/release-rehearsal/SKILL.md) | Assess release readiness of a packaged game and its upgrade path | [shipping](https://github.com/ndragun92/gamedev-craft/tree/81f8576c1e7e24d97fc2ea39621a369d3888f760/skills/gamedev-craft-shipping) |
 | [scene-readability](../skills/scene-readability/SKILL.md) | Determine whether players can identify routes, hazards and interactable objects | [visual-readability](https://github.com/ndragun92/gamedev-craft/tree/81f8576c1e7e24d97fc2ea39621a369d3888f760/skills/gamedev-craft-visual-readability) |
 
+## Checking a change in play
+
+Use [playthrough-qa](../skills/playthrough-qa/SKILL.md) to play a scripted route through a changed build and attach screenshots of each checked state to the pull request.
+
 ## Writing for games
 
 Use [game-writing](../skills/game-writing/SKILL.md) for game READMEs, player instructions, interface text, and story copy. Check the wording where it appears in play.
