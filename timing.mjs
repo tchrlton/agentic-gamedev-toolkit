@@ -23,11 +23,40 @@ export function timing(frames, fps) {
     const sorted = new Float64Array(frames).sort();
     return { budgetMs, misses, longest, p95Ms: sorted[frames.length - Math.floor(frames.length / 20) - 1] };
 }
+// Fix the sample windows before capture. Never pool frames across an action boundary.
+export function checkRoute(plan, captures) {
+    const names = plan?.windows;
+    if (!Array.isArray(names) || !names.length || new Set(names).size !== names.length ||
+        !names.every(id => typeof id === "string" && id.trim()) ||
+        !positive(plan.fps) || !positive(1000 / plan.fps) ||
+        !Number.isSafeInteger(plan.frames) || plan.frames < 1 ||
+        ![plan.maxBurst, plan.maxMisses].every(n => Number.isSafeInteger(n) && n >= 0 && n <= plan.frames))
+        throw Error("Expected unique windows, a frame rate, sample size and miss and burst limits");
+    if (!Array.isArray(captures))
+        throw Error("Expected an array of captures");
+    const samples = new Map();
+    for (const capture of captures) {
+        if (!names.includes(capture?.id) || samples.has(capture.id) || !Array.isArray(capture.frames))
+            throw Error("Unexpected, duplicate or malformed capture");
+        samples.set(capture.id, capture.frames);
+    }
+    return names.map(id => {
+        const frames = samples.get(id);
+        if (!frames || frames.length !== plan.frames)
+            return { id, pass: false, reason: `expected ${plan.frames} frames, got ${frames?.length ?? 0}` };
+        const summary = timing(frames, plan.fps);
+        const pass = summary.misses <= plan.maxMisses && summary.longest <= plan.maxBurst;
+        return { id, pass, ...summary };
+    });
+}
 // Windows PowerShell 5.1 redirects write UTF-16, and some editors add a byte order mark.
-export function readCapture(file) {
+function readJson(file) {
     const bytes = readFileSync(file);
     const wide = bytes[0] === 0xff && bytes[1] === 0xfe;
     return JSON.parse(new TextDecoder(wide ? "utf-16le" : "utf-8").decode(bytes));
+}
+export function readCapture(file) {
+    return readJson(file);
 }
 export function nativeTiming(file, fps) {
     const name = process.platform === "win32" ? "timing.exe" : "timing";
@@ -60,9 +89,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         args.shift();
     const [file, fps] = args;
     try {
-        if (!file || args.length !== 2)
-            throw Error("Expected capture.json FPS or --native capture.txt FPS");
-        console.log(native ? nativeTiming(file, Number(fps)) : timing(readCapture(file), Number(fps)));
+        if (!native && file === "--route" && args.length === 3) {
+            const results = checkRoute(readJson(args[1]), readJson(args[2]));
+            for (const row of results)
+                console.log(JSON.stringify(row));
+            if (results.some(row => !row.pass))
+                process.exitCode = 1;
+        }
+        else {
+            if (!file || args.length !== 2 || file === "--route")
+                throw Error("Expected capture.json FPS, --native capture.txt FPS or --route plan.json captures.json");
+            console.log(native ? nativeTiming(file, Number(fps)) : timing(readCapture(file), Number(fps)));
+        }
     }
     catch (error) {
         // The native reader explains itself on stderr. Otherwise the message is enough.

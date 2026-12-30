@@ -19,6 +19,8 @@ node --test
 
 The sample has three missed frames at 60 FPS, with two consecutive misses in the longest burst. The 95th percentile is 22 ms.
 
+[Would you ship this dodge?](docs/dodge.md) Run a two-location exercise where matching percentiles hide a longer hitch. Try the failing capture, then reuse the route check with your own frame times.
+
 For general coding workflows and agent evaluations, see the [Agentic Engineering Toolkit](https://github.com/tchrlton/agentic-engineering-toolkit).
 
 Captures saved with a Windows PowerShell redirect (UTF-16) work too. Unusable input prints one line and exits with code 2.
