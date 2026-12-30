@@ -1,5 +1,7 @@
 # Decisions
 
+Keep engine and playtest assumptions in this toolkit so the general agent tooling stays portable.
+
 Add game writing as a separate skill for player-facing text, narrative, and game documentation. Gameplay audits still diagnose whether the problem is wording, placement, timing, or design. The twelve historical mappings remain intact.
 
 Cover the twelve historical disciplines through independently written player tests. Keep external alternatives link-only so readers choose what to install and can verify provenance. Preserve the three existing skill names for compatibility.

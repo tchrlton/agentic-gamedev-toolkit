@@ -33,10 +33,6 @@ A capture, screenshot or playtest note is only comparable while you know which b
 
 If that is missing, call the result unknown and capture again. Run timing captures one at a time, because another GPU job changes the numbers. The [Agentic Engineering Toolkit](https://github.com/tchrlton/agentic-engineering-toolkit/blob/main/tools/README.md) has a helper that checks whether an earlier run still matches your files.
 
-## Decision
-
-Keep engine and playtest assumptions here so general agent tooling stays portable.
-
 ## Analyze a long capture
 
 The existing JSON command needs only Node 22+. For a large capture, export one positive frame duration in milliseconds per line, with no header or blank lines. From a trusted checkout with Rust 1.85+ and a working host linker, run the following. Windows GNU works without MSVC.
