@@ -1,0 +1,7 @@
+{
+  "windows": ["courtyard", "bridge"],
+  "fps": 50,
+  "frames": 20,
+  "maxMisses": 2,
+  "maxBurst": 1
+}
