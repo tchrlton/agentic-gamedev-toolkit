@@ -23,10 +23,13 @@ test("every skill is named after its folder, listed once, and every local link a
     assert.match(skill, /^description: [^:\r\n]+\r?$/m, `${name} has a one-line description without a colon`);
     assert.equal(index.split(`](../skills/${name}/SKILL.md)`).length, 2, `${name} is linked once from resources/README.md`);
   }
-  for (const doc of ["README.md", "resources/README.md", "docs/decisions.md", "evals/README.md", "research/README.md"]) {
+  const skillDocs = readdirSync("skills", { recursive: true })
+    .filter(path => path.endsWith(".md"))
+    .map(path => join("skills", path));
+  for (const doc of ["README.md", "resources/README.md", "docs/decisions.md", "evals/README.md", "research/README.md", ...skillDocs]) {
     for (const [, target] of readFileSync(doc, "utf8").matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^([a-z]+:|#)/.test(target)) continue;
-      assert.ok(existsSync(join(dirname(doc), target.split("#")[0])), `${doc} links to ${target}, which exists`);
+      assert.ok(existsSync(join(dirname(doc), target.split("#")[0])), `${doc} links to missing file ${target}`);
     }
   }
   for (const { id, skill } of JSON.parse(readFileSync("evals/cases.json", "utf8")))
