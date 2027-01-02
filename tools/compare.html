@@ -3,31 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d1f24">
 <title>Before / after</title>
 <!-- Self-contained before/after viewer for art revisions. Original work, MIT. No network requests. -->
 <style>
   :root { color-scheme: dark; --bg:#141518; --panel:#1d1f24; --line:#30333a; --text:#e8e8ea; --dim:#9a9ca3; --accent:#f0a030; }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; -webkit-text-size-adjust:100%; display:flex; flex-direction:column; }
   header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
   header h1 { font-size:14px; margin:0 8px 0 0; font-weight:600; }
   label { color:var(--dim); display:inline-flex; gap:6px; align-items:center; }
   button, select, input[type=file] { font:inherit; color:var(--text); background:#2a2d34; border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
-  button:hover { border-color:var(--accent); }
+  input[type=file] { min-width:0; max-width:100%; }
+  label { min-width:0; max-width:100%; }
+  button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  button:active { background:#3a3e47; }
+  @media (hover:hover) and (pointer:fine) { button:hover { border-color:var(--accent); } }
+  .touch { display:none; }
+  @media (pointer:coarse) {
+    header { column-gap:8px; }
+    button, select, input[type=file] { min-height:44px; font-size:16px; }
+    input[type=file] { padding:8px; }
+    .keys { display:none; } .touch { display:inline; }
+  }
   button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  main { flex:1; display:grid; place-items:center; overflow:auto; padding:20px; }
-  .stage { position:relative; user-select:none; touch-action:none; background:
+  main { flex:1; display:flex; flex-direction:column; overflow:auto; padding:12px 20px 36px; }
+  /* Always holds its lines, so a diff count or a problem never moves the picture. */
+  #status { margin:0 auto 32px; overflow-wrap:anywhere; min-height:1.45em; max-width:720px; text-align:center; font-variant-numeric:tabular-nums; }
+  #notice { color:var(--accent); }
+  #zoom { width:4.75em; }
+  @media (max-width:600px) { #status { min-height:2.9em; } }
+  #view { flex:1; display:grid; place-items:center; }
+  .stage { position:relative; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:pan-y pinch-zoom; background:
       repeating-conic-gradient(#222 0 25%, #2a2a2a 0 50%) 0 0 / 16px 16px; }
   .stage img, .stage canvas { display:block; image-rendering:pixelated; }
-  .after { position:absolute; inset:0; overflow:hidden; }
-  .after img, .after canvas { position:absolute; top:0; left:0; }
-  .handle { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); cursor:ew-resize; }
-  .handle::after { content:""; position:absolute; top:50%; left:-9px; width:20px; height:20px; margin-top:-10px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px #0008; }
-  .tag { position:absolute; top:6px; padding:1px 6px; border-radius:4px; background:#000a; font-size:12px; pointer-events:none; }
-  .tag.b { left:6px; } .tag.a { right:6px; }
+  .layer { position:absolute; inset:0; overflow:hidden; }
+  .layer img, .layer canvas { position:absolute; }
+  .handle { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); cursor:ew-resize; touch-action:none; }
+  .handle::after { content:""; position:absolute; top:calc(100% + 6px); left:-9px; width:20px; height:20px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px #0008; }
+  /* The knob is small, so a finger gets 44px around it. */
+  .handle::before { content:""; position:absolute; top:calc(100% - 12px); left:-21px; width:44px; height:44px; }
+  /* After a flip one image fills the view. The knob stays to bring the divider back. */
+  .handle.away { background:none; }
+  .tags { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); width:max(100%, 110px); height:22px; display:flex; font-size:12px; color:var(--dim); pointer-events:none; }
+  .tag.a { margin-left:auto; }
   .empty { color:var(--dim); text-align:center; max-width:460px; border:1px dashed var(--line); border-radius:10px; padding:28px; }
-  footer { padding:8px 14px; color:var(--dim); border-top:1px solid var(--line); font-size:12px; display:flex; gap:16px; flex-wrap:wrap; }
+  footer { padding:8px 14px; color:var(--dim); border-top:1px solid var(--line); font-size:12px; display:flex; gap:4px 16px; flex-wrap:wrap; overflow-wrap:anywhere; }
   .drop { outline:2px dashed var(--accent); outline-offset:-8px; }
 </style>
 </head>
@@ -36,133 +58,247 @@
   <h1>Before / after</h1>
   <label>Before <input type="file" id="fileB" accept="image/*"></label>
   <label>After <input type="file" id="fileA" accept="image/*"></label>
+  <button id="swap" title="Use Before as After, and After as Before">Swap</button>
   <label>Zoom <select id="zoom"></select></label>
-  <button id="swap" title="Show before or after across the whole image (Space)">Hold to flip</button>
+  <button id="flip" title="Hold to see all of Before, release to see all of After (Space)">Hold to flip</button>
   <button id="diff" aria-pressed="false" title="Highlight changed pixels (D)">Diff</button>
 </header>
-<main id="main">
-  <div class="empty" id="empty">
+<main>
+  <p id="status" role="status"><span id="notice"></span> <span id="changed"></span></p>
+  <div id="view"><div class="empty" id="empty">
     Drop two images here, choose them above, or open this page with
     <code>?before=old.png&amp;after=new.png</code>.<br><br>
-    Drag the divider or use ←/→. Hold Space to flip. Press D for a diff.
-  </div>
+    <span class="keys">Drag the divider or use ←/→. Hold Space to flip. Press D for a diff.</span><span class="touch">Drag across the picture to compare. Hold to flip shows one image, then the other.</span>
+  </div></div>
 </main>
-<footer><span id="dims">No images loaded</span><span id="changed"></span><span>Nearest-neighbor scaling at whole-number zoom</span></footer>
+<footer><span id="dims">No images loaded</span><span id="sizes"></span><span>Nearest-neighbor scaling, every art pixel the same size</span></footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const state = { before: null, after: null, split: 0.5, zoom: 0, diff: false, flip: false };
+// split is the divider position from 0 to 1. whole names the one image a flip shows, and is empty when the divider splits them. zoom stays 0 until someone picks one, so it can fit both images.
+const state = { before: null, after: null, split: 0.5, zoom: 0, diff: false, whole: "" };
+const ZOOMS = [1, 2, 3, 4, 6, 8, 12, 16];
+const MAX_ZOOM = 64;
 const zoomSel = $("zoom");
-for (const z of [1, 2, 3, 4, 6, 8, 12, 16]) zoomSel.add(new Option(z + "×", z));
+for (const z of ZOOMS) zoomSel.add(new Option(z + "×", z));
 
-function load(src, which) {
-  const img = new Image();
-  img.onload = () => { state[which] = img; if (!state.zoom) state.zoom = autoZoom(img); render(); };
-  img.onerror = () => { $("dims").textContent = "Could not load " + which + " image"; };
+// The newest choice for a side wins, even when an earlier one finishes loading later.
+const newest = {}, problems = {};
+function load(src, which, name) {
+  const img = newest[which] = new Image();
+  // Swap can move an image to the other side before it loads, so look up where it belongs now.
+  const done = loaded => {
+    const side = ["before", "after"].find(s => newest[s] === img);
+    if (!side) return;
+    if (loaded) state[side] = img;
+    problems[side] = loaded ? null : { name };
+    render(); tell();
+  };
+  img.title = name;
+  img.onload = () => done(true);
+  img.onerror = () => done(false);
   img.src = src;
 }
-function autoZoom(img) {
-  const room = Math.min(innerWidth - 60, innerHeight - 160);
-  const z = Math.max(1, Math.floor(room / Math.max(img.naturalWidth, img.naturalHeight)));
-  return [1,2,3,4,6,8,12,16].reduce((best, v) => v <= z ? v : best, 1);
+function problemOn(which) {
+  if (!problems[which]) return "";
+  const side = which === "before" ? "Before" : "After";
+  return `Could not open ${problems[which].name || "the " + side + " file"} as an image.` + (state[which] ? ` Still showing the last ${side} image.` : "");
 }
-function pixels(img) {
-  const c = document.createElement("canvas");
-  c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const ctx = c.getContext("2d"); ctx.drawImage(img, 0, 0);
-  return ctx.getImageData(0, 0, c.width, c.height);
+// Everything a side owns moves with it: the picture, one still loading, a problem and the name in the file box.
+function swap() {
+  for (const sides of [state, newest, problems]) [sides.before, sides.after] = [sides.after, sides.before];
+  const files = $("fileB").files; $("fileB").files = $("fileA").files; $("fileA").files = files;
+  render(); tell();
 }
-function diffCanvas(b, a) {
-  // Changed pixels in accent orange over a dimmed copy of the after image.
-  const w = a.naturalWidth, h = a.naturalHeight;
+const loadFile = (file, which) => load(URL.createObjectURL(file), which, file.name);
+// Screen pixels are whole even when the display or browser zoom is not, so every art pixel gets the same width.
+const scaleOf = z => Math.max(1, Math.round(z * devicePixelRatio)) / devicePixelRatio;
+// The canvas both images share, in art pixels. Each stands on its bottom center, so feet stay level when sizes differ.
+function canvasFor(images) {
+  const w = Math.max(...images.map(i => i.naturalWidth)), h = Math.max(...images.map(i => i.naturalHeight));
+  return { w, h, at: i => [Math.floor((w - i.naturalWidth) / 2), h - i.naturalHeight] };
+}
+function fitZoom({ w, h }) {
+  const wide = innerWidth - 60, tall = innerHeight - document.querySelector("header").offsetHeight - document.querySelector("footer").offsetHeight - $("status").offsetHeight - 80;
+  return ZOOMS.filter(z => scaleOf(z) <= Math.min(wide / w, tall / h)).at(-1) || 1;
+}
+function pixels(img, { w, h, at }) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
-  try {
-    const pa = pixels(a).data, pb = b.naturalWidth === w && b.naturalHeight === h ? pixels(b).data : null;
-    const out = c.getContext("2d").createImageData(w, h);
-    let changed = 0;
-    for (let i = 0; i < pa.length; i += 4) {
-      const same = pb && pa[i] === pb[i] && pa[i+1] === pb[i+1] && pa[i+2] === pb[i+2] && pa[i+3] === pb[i+3];
-      if (!same) changed++;
-      out.data[i] = same ? pa[i] * 0.35 : 240; out.data[i+1] = same ? pa[i+1] * 0.35 : 160;
-      out.data[i+2] = same ? pa[i+2] * 0.35 : 48; out.data[i+3] = 255;
-    }
-    c.getContext("2d").putImageData(out, 0, 0);
-    $("changed").textContent = pb ? changed.toLocaleString() + " of " + (w*h).toLocaleString() + " pixels changed"
-                                  : "Sizes differ, so every pixel is marked";
-  } catch {
-    $("changed").textContent = "Diff needs dropped or chosen files (the browser blocks reading file:// images)";
-    return null;
-  }
-  return c;
+  const ctx = c.getContext("2d"); ctx.drawImage(img, ...at(img));
+  return ctx.getImageData(0, 0, w, h).data;
 }
+// Changed pixels in accent orange over a dimmed copy of the after image. Null when the browser will not let the page read the files.
+// The last result is kept, so changing zoom or switching the diff back on does not compare a large sheet again.
+let lastDiff = null;
+function diffCanvas(b, a, canvas) {
+  if (lastDiff?.b === b && lastDiff.a === a) return lastDiff;
+  const { w, h } = canvas;
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  let pa, pb;
+  try { pa = pixels(a, canvas); pb = pixels(b, canvas); } catch { return null; }
+  const out = c.getContext("2d").createImageData(w, h);
+  let changed = 0;
+  for (let i = 0; i < pa.length; i += 4) {
+    const same = pa[i] === pb[i] && pa[i+1] === pb[i+1] && pa[i+2] === pb[i+2] && pa[i+3] === pb[i+3];
+    if (!same) changed++;
+    out.data[i] = same ? pa[i] * 0.35 : 240; out.data[i+1] = same ? pa[i+1] * 0.35 : 160;
+    out.data[i+2] = same ? pa[i+2] * 0.35 : 48; out.data[i+3] = 255;
+  }
+  c.getContext("2d").putImageData(out, 0, 0);
+  return lastDiff = { b, a, c, changed };
+}
+function add(parent, tag, className, text = "") {
+  const el = document.createElement(tag); el.className = className; el.textContent = text;
+  parent.append(el); return el;
+}
+
+// Builds the stage for a new image, zoom or diff. Moving the divider only calls place().
+let parts = null, diffProblem = "";
+const tell = () => { $("notice").textContent = [problems.drop, problemOn("before"), problemOn("after"), diffProblem].filter(Boolean).join(" "); };
 function render() {
   const { before: b, after: a } = state;
   if (!b && !a) return;
-  const main = $("main"); main.textContent = "";
-  const z = state.zoom, base = a || b;
-  const w = base.naturalWidth * z, h = base.naturalHeight * z;
+  const canvas = canvasFor([b, a].filter(Boolean)), dim = i => i ? i.naturalWidth + "×" + i.naturalHeight : "—";
+  $("sizes").textContent = b && a && dim(b) !== dim(a) ? "Sizes differ, lined up at the bottom center" : "";
+  // File names can wrap the footer, so write them before measuring the room for the picture.
+  const about = i => [i?.title, dim(i)].filter(Boolean).join(" ");
+  const dims = "Before " + about(b) + " · After " + about(a);
+  $("dims").textContent = dims + " · 16× zoom";
+  const zoom = state.zoom || fitZoom(canvas), z = scaleOf(zoom);
+  const diff = state.diff && b && a ? diffCanvas(b, a, canvas) : null;
   const stage = document.createElement("div"); stage.className = "stage";
-  stage.style.width = w + "px"; stage.style.height = h + "px";
-  const sized = el => { el.style.width = el.width ? el.width * z + "px" : (el.naturalWidth * z) + "px";
-                        el.style.height = el.height ? el.height * z + "px" : (el.naturalHeight * z) + "px"; return el; };
-  if (b) { const img = b.cloneNode(); sized(img); img.alt = "Before"; stage.append(img); }
-  if (a) {
-    const wrap = document.createElement("div"); wrap.className = "after";
-    const layer = state.diff && b ? diffCanvas(b, a) : null;
-    const el = layer || a.cloneNode(); if (!layer) el.alt = "After";
-    if (layer) { el.style.width = a.naturalWidth * z + "px"; el.style.height = a.naturalHeight * z + "px"; } else sized(el);
-    wrap.append(el);
-    const split = state.flip ? (state.splitFlip ?? 1) : (b ? state.split : 0);
-    wrap.style.clipPath = "inset(0 0 0 " + (split * 100) + "%)";
-    stage.append(wrap);
-    if (b) {
-      const handle = document.createElement("div"); handle.className = "handle";
-      handle.style.left = "calc(" + (split * 100) + "% - 1px)";
-      handle.tabIndex = 0; handle.setAttribute("role", "slider"); handle.setAttribute("aria-label", "Divider between before and after");
-      handle.setAttribute("aria-valuemin", "0"); handle.setAttribute("aria-valuemax", "100"); handle.setAttribute("aria-valuenow", Math.round(split * 100));
-      stage.append(handle);
-    }
+  stage.style.width = canvas.w * z + "px"; stage.style.height = canvas.h * z + "px";
+  const layer = (el, [x, y], w, h) => {
+    el.style.cssText = `left:${x * z}px;top:${y * z}px;width:${w * z}px;height:${h * z}px`;
+    const wrap = add(stage, "div", "layer"); wrap.append(el); return wrap;
+  };
+  const picture = (img, alt) => {
+    const el = img.cloneNode(); el.alt = alt; el.title = ""; el.draggable = false;
+    return layer(el, canvas.at(img), img.naturalWidth, img.naturalHeight);
+  };
+  parts = { stage, z };
+  if (b) parts.before = picture(b, "Before");
+  if (a) parts.after = diff ? layer(diff.c, [0, 0], canvas.w, canvas.h) : picture(a, "After");
+  if (b && a) {
+    const handle = parts.handle = add(stage, "div", "handle");
+    handle.tabIndex = 0; handle.setAttribute("role", "slider"); handle.setAttribute("aria-label", "Divider between before and after");
+    handle.setAttribute("aria-valuemin", "0"); handle.setAttribute("aria-valuemax", "100");
   }
-  if (b) { const t = document.createElement("span"); t.className = "tag b"; t.textContent = "Before"; stage.append(t); }
-  if (a) { const t = document.createElement("span"); t.className = "tag a"; t.textContent = state.diff ? "Diff" : "After"; stage.append(t); }
-  const drag = e => { const r = stage.getBoundingClientRect(); state.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); render(); };
-  stage.addEventListener("pointerdown", e => { stage.setPointerCapture(e.pointerId); drag(e);
-    stage.onpointermove = drag; stage.onpointerup = () => { stage.onpointermove = null; }; });
-  main.append(stage);
-  zoomSel.value = z;
-  const dim = i => i ? i.naturalWidth + "×" + i.naturalHeight : "—";
-  $("dims").textContent = "Before " + dim(b) + " · After " + dim(a) + " · " + z + "× zoom";
-  if (!state.diff) $("changed").textContent = "";
+  const tags = add(stage, "div", "tags");
+  if (b) parts.tagB = add(tags, "span", "tag b", "Before");
+  if (a) parts.tagA = add(tags, "span", "tag a", diff ? "Diff" : "After");
+  place();
+  const focused = document.activeElement.className === "handle";
+  $("view").replaceChildren(stage);
+  if (focused) parts.handle?.focus();
+  if (![...zoomSel.options].some(o => +o.value === zoom)) zoomSel.add(new Option(zoom + "×", zoom), [...zoomSel.options].find(o => +o.value > zoom));
+  zoomSel.value = zoom;
+  $("dims").textContent = dims + " · " + zoom + "× zoom";
+  $("changed").textContent = diff ? diff.changed.toLocaleString() + " of " + (canvas.w * canvas.h).toLocaleString() + " pixels changed" : "";
+  diffProblem = !state.diff || diff ? "" : b && a
+    ? "No diff: the browser blocks reading images linked from disk. Drop both files here or choose them above."
+    : "Diff needs a before and an after image.";
+  tell();
 }
-function fromFile(input, which) { input.addEventListener("change", () => { const f = input.files[0]; if (f) load(URL.createObjectURL(f), which); }); }
-fromFile($("fileB"), "before"); fromFile($("fileA"), "after");
-zoomSel.addEventListener("change", () => { state.zoom = +zoomSel.value; render(); });
-$("diff").addEventListener("click", () => { state.diff = !state.diff; $("diff").setAttribute("aria-pressed", state.diff); render(); });
-const flip = on => { if (state.flip === on) return; state.flip = on; state.splitFlip = on ? (state.split > 0.5 ? 0 : 1) : null; render(); };
-$("swap").addEventListener("pointerdown", () => flip(true));
-addEventListener("pointerup", () => flip(false));
-addEventListener("keydown", e => {
-  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
-  if (e.key === " ") { e.preventDefault(); flip(true); }
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    state.split = Math.min(1, Math.max(0, state.split + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02))); render();
-    document.querySelector(".handle")?.focus();
+// Shows each image only on its own side, so transparent pixels never reveal the other one.
+// The outer edges clip 1px outside the picture, because a clip on the edge itself blends the last row of pixels.
+function place() {
+  if (!parts) return;
+  const { before, after, handle, tagA, tagB } = parts;
+  const split = !after ? 1 : !before ? 0 : state.whole ? +(state.whole === "before") : state.split;
+  if (before) { before.style.clipPath = `inset(-1px ${split === 1 ? "-1px" : (1 - split) * 100 + "%"} -1px -1px)`; tagB.hidden = split === 0; }
+  if (after) { after.style.clipPath = `inset(-1px -1px -1px ${split === 0 ? "-1px" : split * 100 + "%"})`; tagA.hidden = split === 1; }
+  if (handle) {
+    handle.style.left = `calc(${state.split * 100}% - 1px)`;
+    handle.classList.toggle("away", state.whole !== "");
+    handle.setAttribute("aria-valuenow", Math.round(state.split * 100));
+    handle.setAttribute("aria-valuetext", state.whole ? "Showing all of " + state.whole : Math.round(state.split * 100) + "%");
   }
+}
+function moveTo(split) { state.whole = ""; state.split = Math.min(1, Math.max(0, split)); place(); }
+// The drag belongs to #view, which outlives the stage, so a diff, zoom or new file part way through does not drop it.
+{
+  const view = $("view");
+  let pointer = null, offset = 0, start;
+  const at = e => { const r = parts.stage.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+  const follow = e => { if (e.pointerId === pointer) moveTo(at(e) - offset); };
+  const end = e => { if (e.pointerId === pointer) pointer = null; };
+  view.addEventListener("pointerdown", e => {
+    if (pointer !== null || e.button || !parts?.handle || !parts.stage.contains(e.target)) return;
+    pointer = e.pointerId; view.setPointerCapture(pointer);
+    start = { split: state.split, whole: state.whole };
+    // The divider keeps its distance from a pointer that grabs it off center, and jumps to a press elsewhere.
+    const grabbed = e.target === parts.handle;
+    offset = grabbed ? at(e) - state.split : 0;
+    // A touch on the picture may turn out to be a scroll, so it waits for the first move or the release.
+    if (grabbed || e.pointerType === "mouse") follow(e);
+  });
+  view.addEventListener("pointermove", follow);
+  // A slow touch would open the image menu and end the drag. A right click still opens it.
+  view.addEventListener("contextmenu", e => { if (pointer !== null) e.preventDefault(); });
+  view.addEventListener("pointerup", follow);
+  // The browser took the touch to scroll or zoom the page, so the divider goes back.
+  view.addEventListener("pointercancel", e => { if (e.pointerId === pointer) { Object.assign(state, start); place(); } });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) view.addEventListener(type, end);
+}
+// Holding shows all of Before and letting go shows all of After. The divider keeps its place for the next drag or arrow key.
+function flip(on) {
+  if ((state.whole === "before") === on || !parts?.handle) return;
+  state.whole = on ? "before" : "after";
+  place();
+}
+
+// After a mouse click the control gives focus back, so Space still flips. Keyboard focus stays where it is.
+let mouse = false;
+addEventListener("pointerdown", () => { mouse = true; }, true);
+addEventListener("keydown", () => { mouse = false; }, true);
+const letGo = el => { if (mouse) el.blur(); };
+function fromFile(input, which) { input.addEventListener("change", () => { const f = input.files[0]; if (f) loadFile(f, which); letGo(input); }); }
+fromFile($("fileB"), "before"); fromFile($("fileA"), "after");
+zoomSel.addEventListener("change", () => { state.zoom = +zoomSel.value; render(); letGo(zoomSel); });
+$("diff").addEventListener("click", () => { state.diff = !state.diff; $("diff").setAttribute("aria-pressed", state.diff); render(); letGo($("diff")); });
+$("swap").addEventListener("click", () => { swap(); letGo($("swap")); });
+$("flip").addEventListener("pointerdown", () => flip(true));
+// Screen readers send a click with no press to hold, so it switches instead.
+$("flip").addEventListener("click", e => { if (e.detail) letGo($("flip")); else flip(state.whole !== "before"); });
+for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, () => flip(false));
+addEventListener("keydown", e => {
+  const on = e.target.tagName, held = e.target === $("flip");
+  if (on === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (held ? e.key === " " || e.key === "Enter" : e.key === " " && on !== "BUTTON" && on !== "INPUT") { e.preventDefault(); flip(true); }
+  if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && parts?.handle) {
+    moveTo(state.split + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02));
+    parts.handle.focus();
+  }
+  const step = { Home: -1, End: 1, PageDown: -0.1, PageUp: 0.1 }[e.key];
+  if (step && e.target === parts?.handle) { e.preventDefault(); moveTo(state.split + step); }
   if (e.key === "d" || e.key === "D") $("diff").click();
 });
-addEventListener("keyup", e => { if (e.key === " ") flip(false); });
+addEventListener("keyup", e => {
+  if (e.target === $("flip") && e.key === " ") e.preventDefault();
+  if (e.key === " " || e.key === "Enter") flip(false);
+});
 addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
 addEventListener("dragleave", () => document.body.classList.remove("drop"));
 addEventListener("drop", e => {
   e.preventDefault(); document.body.classList.remove("drop");
   const files = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/"));
-  if (files.length >= 2) { load(URL.createObjectURL(files[0]), "before"); load(URL.createObjectURL(files[1]), "after"); }
-  else if (files.length === 1) load(URL.createObjectURL(files[0]), state.before ? "after" : "before");
+  problems.drop = !files.length ? "Drop an image file, such as a PNG." : files.length > 2 ? `Dropped ${files.length} images, comparing the first two.` : "";
+  if (files.length >= 2) { loadFile(files[0], "before"); loadFile(files[1], "after"); }
+  else if (files.length === 1) loadFile(files[0], state.before ? "after" : "before");
+  tell();
+});
+// A new window size or browser zoom can change the fit. Skip the rebuild when it does not, so a drag survives.
+addEventListener("resize", () => {
+  const images = [state.before, state.after].filter(Boolean);
+  if (images.length && scaleOf(state.zoom || fitZoom(canvasFor(images))) !== parts.z) render();
 });
 const q = new URLSearchParams(location.search);
-if (q.get("zoom")) state.zoom = Math.max(1, parseInt(q.get("zoom"), 10) || 1);
-if (q.get("before")) load(q.get("before"), "before");
-if (q.get("after")) load(q.get("after"), "after");
+if (q.get("zoom")) state.zoom = Math.min(MAX_ZOOM, Math.max(1, parseInt(q.get("zoom"), 10) || 1));
+// A link shows its file name. Embedded data has none.
+const nameOf = src => src.startsWith("data:") ? "" : src.split(/[?#]/)[0].split("/").pop();
+if (q.get("before")) load(q.get("before"), "before", nameOf(q.get("before")));
+if (q.get("after")) load(q.get("after"), "after", nameOf(q.get("after")));
 </script>
 </body>
 </html>

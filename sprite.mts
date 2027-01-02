@@ -129,14 +129,24 @@ function pngs(paths:readonly string[]): string[] {
 
 const load = (file:string) => measure(decodePng(readFileSync(file)));
 
+const USAGE = "Usage: node sprite.mjs sprite.png [--ref reference.png|folder ...] [--json]";
+
+// Node's own file errors name a system call. Say which file instead.
+function explain(error: unknown): string {
+  const { message, code, path } = error as NodeJS.ErrnoException;
+  if (code === "ENOENT" && path) return `No such file: ${path}`;
+  return code === "EISDIR" ? "Expected a PNG file, not a folder" : message;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), json = args.includes("--json");
   const refAt = args.indexOf("--ref");
   const positional = args.filter(a => a !== "--json");
   const candidateFile = refAt === 0 ? undefined : positional[0];
   const refFiles = refAt >= 0 ? args.slice(refAt + 1).filter(a => a !== "--json") : [];
-  try {
-    if (!candidateFile || candidateFile === "--ref") throw Error("Usage: node sprite.mjs sprite.png [--ref reference.png|folder ...] [--json]");
+  if (args.length === 1 && (args[0] === "--help" || args[0] === "-h")) console.log(USAGE);
+  else try {
+    if (!candidateFile || candidateFile === "--ref") throw Error(USAGE);
     const candidate = load(candidateFile);
     const references = pngs(refFiles).map(load);
     const findings = compare(candidate, references);
@@ -151,7 +161,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
     }
   } catch (error) {
-    console.error((error as Error).message);
+    console.error(explain(error));
     process.exitCode = 2;
   }
 }

@@ -45,8 +45,11 @@ export function checkRoute(plan: Route, captures: Capture[]) {
     if (!frames || frames.length !== plan.frames)
       return { id, pass:false, reason:`expected ${plan.frames} frames, got ${frames?.length ?? 0}` };
     const summary = timing(frames, plan.fps);
-    const pass = summary.misses <= plan.maxMisses && summary.longest <= plan.maxBurst;
-    return { id, pass, ...summary };
+    const broken = [
+      summary.misses > plan.maxMisses && `${summary.misses} missed frames, limit ${plan.maxMisses}`,
+      summary.longest > plan.maxBurst && `${summary.longest} missed in a row, limit ${plan.maxBurst}`
+    ].filter(Boolean);
+    return { id, pass:!broken.length, ...(broken.length && { reason:broken.join("; ") }), ...summary };
   });
 }
 
@@ -90,26 +93,36 @@ export function describe(s: Summary, fps:number): string {
   ].join("\n");
 }
 
+const USAGE = "capture.json FPS, --native capture.txt FPS or --route plan.json captures.json";
+
+// Node's own file errors name a system call. Say which file instead.
+function explain(error: unknown): string {
+  const { message, code, path, stderr } = error as NodeJS.ErrnoException & { stderr?: string };
+  if (code === "ENOENT" && path) return `No such file: ${path}`;
+  if (code === "EISDIR") return "Expected a file, not a folder";
+  // The native reader explains itself on stderr. Otherwise the message is enough.
+  return (stderr || message).trim().split("\n")[0]!;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const native = args[0] === "--native";
   if (native) args.shift();
   const [file, fps] = args;
   try {
-    if (!native && file === "--route" && args.length === 3) {
+    if (args.length === 1 && (file === "--help" || file === "-h")) console.log(`Usage: node timing.mjs ${USAGE}`);
+    else if (!native && file === "--route" && args.length === 3) {
       const results = checkRoute(readJson(args[1]!), readJson(args[2]!));
       for (const row of results) console.log(JSON.stringify(row));
       if (results.some(row => !row.pass)) process.exitCode = 1;
     } else {
       if (!file || args.length !== 2 || file === "--route")
-        throw Error("Expected capture.json FPS, --native capture.txt FPS or --route plan.json captures.json");
+        throw Error(`Expected ${USAGE}`);
       const rate = Number(fps);
       console.log(describe(native ? nativeTiming(file, rate) : timing(readCapture(file), rate), rate));
     }
   } catch (error) {
-    // The native reader explains itself on stderr. Otherwise the message is enough.
-    const { message, stderr } = error as Error & { stderr?: string };
-    console.error((stderr || message).trim().split("\n")[0]);
+    console.error(explain(error));
     process.exitCode = 2;
   }
 }
