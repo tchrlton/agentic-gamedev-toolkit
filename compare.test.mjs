@@ -9,6 +9,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { decodePng } from "./sprite.mjs";
 
 // Opens tools/compare.html in an installed Chrome or Edge and reads its screenshots, so it needs no packages.
+// It runs at a 150% display scale, where careless sizes make art pixels uneven.
 // Without a browser the tests skip with a reason. COMPARE_BROWSER names one, and REQUIRE_BROWSER=1 makes a skip a failure.
 const browsers = {
   win32: ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"].flatMap(root => process.env[root]
@@ -31,7 +32,7 @@ before(async () => {
   if (skip) return;
   assert.ok(browser, "REQUIRE_BROWSER is set and no Chrome or Edge was found");
   dir = mkdtempSync(join(tmpdir(), "compare-"));
-  const flags = ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--hide-scrollbars", "--force-device-scale-factor=1", `--user-data-dir=${join(dir, "profile")}`];
+  const flags = ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--hide-scrollbars", "--force-device-scale-factor=1.5", `--user-data-dir=${join(dir, "profile")}`];
   if (process.env.CI && process.platform === "linux") flags.push("--no-sandbox");
   child = spawn(browser, [...flags, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   const url = await new Promise((resolve, reject) => {
@@ -59,11 +60,11 @@ after(async () => {
 });
 
 // One tab at a fixed size. evaluate() runs an expression in the page and returns its value.
-async function open(query = "", { width = 900, height = 700, scale = 1 } = {}) {
+async function open(query = "", { width = 900, height = 700 } = {}) {
   const { targetId } = await send("Target.createTarget", { url: "about:blank" });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const call = (method, params) => send(method, params, sessionId);
-  await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: scale, mobile: false });
+  await call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 0, mobile: false });
   const evaluate = async expression => {
     const { result, exceptionDetails } = await call("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
     if (exceptionDetails) throw Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
@@ -110,21 +111,21 @@ function expected(rows, x, y, width, height) {
   return rows[y - (height - rows.length)]?.[x - Math.floor((width - rows[0].length) / 2)] ?? null;
 }
 const CHECKER = ["34,34,34", "42,42,42"];
-// Reads the centre of every art pixel from a screenshot and compares it with the source of the side it is on.
+// Compares every screen pixel of the stage with the source of the side it is on. Each art pixel must cover the same whole number.
 async function checkSides(page, b, a, split, note) {
-  const width = Math.max(b[0].length, a[0].length), height = Math.max(b.length, a.length);
-  const { x: left, y: top, width: wide } = await page.box(), zoom = wide / width;
-  // The labels and the handle cover some art, so hide them. The layers under test stay as they are.
-  await page.evaluate("document.head.append(Object.assign(document.createElement('style'), { textContent: '.tag, .handle { visibility: hidden }' }))");
-  const { width: across, rgba } = await page.shot();
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const centre = (x + 0.5) / width;
-    if (Math.abs(centre - split) * wide < 2) continue;
-    const want = expected(centre < split ? b : a, x, y, width, height);
-    const at = (Math.floor(top + (y + 0.5) * zoom) * across + Math.floor(left + (x + 0.5) * zoom)) * 4;
-    const got = [...rgba.subarray(at, at + 3)].join();
-    assert.ok(want ? got === want.join() : CHECKER.includes(got),
-      `${note}: ${centre < split ? "Before" : "After"} pixel ${x},${y} shows ${got}, expected ${want ?? "the empty checkerboard"}`);
+  const width = Math.max(b[0].length, a[0].length), height = Math.max(b.length, a.length), box = await page.box();
+  // The handle covers some art, so hide it. The layers under test stay as they are.
+  await page.evaluate("document.head.append(Object.assign(document.createElement('style'), { textContent: '.handle { visibility: hidden }' }))");
+  const { width: across, rgba } = await page.shot(), scale = across / await page.evaluate("innerWidth");
+  const left = Math.round(box.x * scale), top = Math.round(box.y * scale), size = Math.round(box.width * scale / width);
+  assert.ok(Math.abs(box.width * scale / width - size) < 0.01, `${note}: an art pixel is ${box.width * scale / width} screen pixels wide`);
+  const seam = split * width * size;
+  for (let sy = 0; sy < height * size; sy++) for (let sx = 0; sx < width * size; sx++) {
+    if (Math.abs(sx + 0.5 - seam) < 2) continue;
+    const side = sx < seam ? "Before" : "After", x = Math.floor(sx / size), y = Math.floor(sy / size);
+    const want = expected(side === "Before" ? b : a, x, y, width, height), at = ((top + sy) * across + left + sx) * 4;
+    const ok = want ? want.every((v, i) => rgba[at + i] === v) : (rgba[at] === 34 || rgba[at] === 42) && rgba[at] === rgba[at + 1] && rgba[at] === rgba[at + 2];
+    if (!ok) assert.fail(`${note}: ${side} pixel ${x},${y} shows ${rgba.subarray(at, at + 3)} at screen pixel ${sx},${sy}, expected ${want ?? "the empty checkerboard"}`);
   }
 }
 const valueNow = "+document.querySelector('.handle').getAttribute('aria-valuenow')";
@@ -134,7 +135,7 @@ test("each side of the divider shows its own image, transparent pixels included"
   for (let run = 0; run < 8; run++) {
     const same = run % 2 === 0, w = 4 + pick(16), h = 4 + pick(16);
     const b = sprite(pick, w, h), a = sprite(pick, same ? w : 30 + pick(30), same ? h : 30 + pick(30));
-    const tab = await open(link(b, a));
+    const zoom = run % 4 > 1 ? 1 + pick(5) : 0, tab = await open(link(b, a, zoom));
     await tab.until("document.querySelector('.handle')");
     const note = `COMPARE_SEED=${seed} run ${run}`;
     const box = await tab.box(), split = pick(101) / 100;
@@ -172,11 +173,40 @@ test("flip compares the two whole images, and the diff counts every changed pixe
 test("a diff the browser blocks says so and keeps the After label", { skip }, async () => {
   const pick = random(seed), old = join(dir, "old.png"), next = join(dir, "new.png");
   writeFileSync(old, png(sprite(pick, 8, 8))); writeFileSync(next, png(sprite(pick, 8, 8)));
-  const tab = await open("?" + new URLSearchParams({ before: pathToFileURL(old).href, after: pathToFileURL(next).href, zoom: "4" }));
+  const tab = await open("?" + new URLSearchParams({ before: pathToFileURL(old).href, after: pathToFileURL(next).href, zoom: "5" }));
   await tab.until("document.querySelector('.handle')");
-  assert.equal((await tab.box()).width, 32);
+  assert.equal(await tab.evaluate("document.querySelector('#zoom').value"), "5");
+  assert.match(await tab.evaluate("document.querySelector('#dims').textContent"), /old\.png 8×8 .* new\.png 8×8 · 5× zoom/);
   await tab.evaluate("document.querySelector('#diff').click()");
   assert.equal(await tab.evaluate("document.querySelector('.tag.a').textContent"), "After");
   assert.match(await tab.evaluate("document.querySelector('#notice').textContent"), /^No diff/);
+  await tab.close();
+});
+
+test("a file that is not an image is named, and the last good picture stays", { skip }, async () => {
+  const pick = random(seed);
+  const tab = await open(link(sprite(pick, 8, 8), sprite(pick, 8, 8)));
+  await tab.until("document.querySelector('.handle')");
+  const choose = name => tab.evaluate(`{
+    const files = new DataTransfer(); files.items.add(new File(["not an image"], "${name}", { type: "image/png" }));
+    fileA.files = files.files; fileA.dispatchEvent(new Event("change"));
+  }`);
+  await choose("broken.png");
+  await tab.until("document.querySelector('#notice').textContent");
+  assert.equal(await tab.evaluate("document.querySelector('#notice').textContent"), "Could not open broken.png as an image. Still showing the last After image.");
+  assert.ok(await tab.evaluate("!!document.querySelector('.handle')"));
+  await tab.close();
+});
+
+test("the divider answers the keys of a slider", { skip }, async () => {
+  const pick = random(seed), tab = await open(link(sprite(pick, 8, 8), sprite(pick, 8, 8)));
+  await tab.until("document.querySelector('.handle')");
+  await tab.evaluate("document.querySelector('.handle').focus()");
+  const values = [];
+  for (const key of ["End", "PageDown", "Home", "PageUp", "ArrowRight"]) {
+    await tab.key("keyDown", key); await tab.key("keyUp", key);
+    values.push(await tab.evaluate(valueNow));
+  }
+  assert.deepEqual(values, [100, 90, 0, 10, 12]);
   await tab.close();
 });
