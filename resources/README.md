@@ -29,6 +29,10 @@ Use [playthrough-qa](../skills/playthrough-qa/SKILL.md) to play a scripted route
 
 Use [game-writing](../skills/game-writing/SKILL.md) for game READMEs, player instructions, interface text, and story copy. Check the wording where it appears in play.
 
+## Building 3D scenes
+
+Use [game-3d](../skills/game-3d/SKILL.md) to choose a technique and test it in play. The [field guide](../skills/game-3d/references/field-guide.md) pairs references with experiments for world building, shaders, visibility, controls and delivery. The [Blender workflow](../skills/game-3d/references/blender.md) includes an optional static GLB export and reimport check. Copy the whole skill folder to keep both guides and the script together.
+
 ## Making sprites
 
 Use [sprite-builder](../skills/sprite-builder/SKILL.md) to draw a missing sprite or pose and measure it against the game's own sprites with `node sprite.mjs`. Then run [sprite-art-director](../skills/sprite-art-director/SKILL.md) in a fresh context. It returns up to five ranked suggestions for the owner to accept or reject. [tools/compare.html](../tools/compare.html) shows two versions with a draggable divider and a pixel diff.

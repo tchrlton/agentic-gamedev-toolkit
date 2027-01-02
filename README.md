@@ -2,7 +2,7 @@
 
 Original agent skills for playtesting, scene readability and input feel, plus a dependency-free frame timing analyzer.
 
-[Skill catalog](resources/README.md) · [Game writing](skills/game-writing/SKILL.md) · [Evals](evals/README.md) · [Engineering toolkit](https://github.com/tchrlton/agentic-engineering-toolkit)
+[Skill catalog](resources/README.md) · [3D games and Blender](skills/game-3d/SKILL.md) · [Game writing](skills/game-writing/SKILL.md) · [Evals](evals/README.md) · [Engineering toolkit](https://github.com/tchrlton/agentic-engineering-toolkit)
 
 Copy a skill folder into your project’s `.agents/skills` or `.claude/skills` and keep the MIT notice. Start with `playability-audit` when you can’t name the problem yet. The timing analyzer reads a JSON array of frame durations in milliseconds and needs Node 22+.
 
