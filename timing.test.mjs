@@ -17,6 +17,9 @@ test("check the full route even when one location meets the budget", () => {
   for (const frames of [[], [10], [10,10,10,10,10]])
     assert.deepEqual(passes([one,{id:"two", frames}]), [true,false]);
   assert.equal(checkRoute({...plan, maxMisses:1}, [one])[0].pass, false);
+  const reasons = (limits, captures) => checkRoute({...plan, ...limits}, captures).map(row => row.reason);
+  assert.deepEqual(reasons({}, [one,two]), [undefined, "2 missed in a row, limit 1"]);
+  assert.deepEqual(reasons({maxMisses:1}, [one,two]), ["2 missed frames, limit 1", "2 missed frames, limit 1; 2 missed in a row, limit 1"]);
   assert.throws(() => passes([one,one]), /duplicate/);
   assert.throws(() => passes([{id:"unknown",frames:[]}]), /Unexpected/);
   assert.throws(() => passes([{id:"one",frames:[1,0,1,1]}]), /positive/);
@@ -86,5 +89,24 @@ test("captures saved by PowerShell read the same, and the command explains bad i
     assert.equal(bad.stderr.trim().split("\n").length, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("both commands name a missing file in plain words and print help on request", () => {
+  const run = (...args) => spawnSync(process.execPath, args, { encoding:"utf8" });
+  const missing = join(tmpdir(), "no-such-capture");
+  for (const args of [["timing.mjs", missing, "60"], ["timing.mjs", "--route", missing, missing], ["sprite.mjs", missing], ["sprite.mjs", missing, "--ref", missing]]) {
+    const { status, stdout, stderr } = run(...args);
+    assert.deepEqual([status, stdout, stderr.trim()], [2, "", "No such file: " + missing], args.join(" "));
+  }
+  for (const command of ["timing.mjs", "sprite.mjs"]) {
+    const folder = run(command, ".", ...(command === "timing.mjs" ? ["60"] : []));
+    assert.equal(folder.status, 2);
+    assert.match(folder.stderr, /not a folder/);
+    for (const flag of ["--help", "-h"]) {
+      const { status, stdout, stderr } = run(command, flag);
+      assert.deepEqual([status, stderr], [0, ""]);
+      assert.match(stdout, new RegExp("^Usage: node " + command));
+    }
   }
 });
