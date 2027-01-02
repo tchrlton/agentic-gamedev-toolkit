@@ -3,19 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d1f24">
 <title>Before / after</title>
 <!-- Self-contained before/after viewer for art revisions. Original work, MIT. No network requests. -->
 <style>
   :root { color-scheme: dark; --bg:#141518; --panel:#1d1f24; --line:#30333a; --text:#e8e8ea; --dim:#9a9ca3; --accent:#f0a030; }
   * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--text); min-height:100vh; min-height:100dvh; -webkit-text-size-adjust:100%; display:flex; flex-direction:column; }
   header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 14px; border-bottom:1px solid var(--line); background:var(--panel); }
   header h1 { font-size:14px; margin:0 8px 0 0; font-weight:600; }
   label { color:var(--dim); display:inline-flex; gap:6px; align-items:center; }
   button, select, input[type=file] { font:inherit; color:var(--text); background:#2a2d34; border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
   input[type=file] { min-width:0; max-width:100%; }
   label { min-width:0; max-width:100%; }
-  button:hover { border-color:var(--accent); }
+  button { touch-action:manipulation; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  button:active { background:#3a3e47; }
+  @media (hover:hover) and (pointer:fine) { button:hover { border-color:var(--accent); } }
+  .touch { display:none; }
+  @media (pointer:coarse) {
+    button, select, input[type=file] { min-height:44px; font-size:16px; }
+    input[type=file] { padding:8px; }
+    .keys { display:none; } .touch { display:inline; }
+  }
   button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   main { flex:1; display:flex; flex-direction:column; overflow:auto; padding:12px 20px 36px; }
@@ -25,12 +34,12 @@
   #zoom { width:4.75em; }
   @media (max-width:600px) { #status { min-height:2.9em; } }
   #view { flex:1; display:grid; place-items:center; }
-  .stage { position:relative; user-select:none; touch-action:none; background:
+  .stage { position:relative; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; touch-action:pan-y pinch-zoom; background:
       repeating-conic-gradient(#222 0 25%, #2a2a2a 0 50%) 0 0 / 16px 16px; }
   .stage img, .stage canvas { display:block; image-rendering:pixelated; }
   .layer { position:absolute; inset:0; overflow:hidden; }
   .layer img, .layer canvas { position:absolute; }
-  .handle { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); cursor:ew-resize; }
+  .handle { position:absolute; top:0; bottom:0; width:2px; background:var(--accent); cursor:ew-resize; touch-action:none; }
   .handle::after { content:""; position:absolute; top:calc(100% + 6px); left:-9px; width:20px; height:20px; border-radius:50%; background:var(--accent); box-shadow:0 0 0 3px #0008; }
   .tags { position:absolute; bottom:100%; left:50%; transform:translateX(-50%); width:max(100%, 110px); height:22px; display:flex; font-size:12px; color:var(--dim); pointer-events:none; }
   .tag.a { margin-left:auto; }
@@ -53,7 +62,7 @@
   <div id="view"><div class="empty" id="empty">
     Drop two images here, choose them above, or open this page with
     <code>?before=old.png&amp;after=new.png</code>.<br><br>
-    Drag the divider or use ←/→. Hold Space to flip. Press D for a diff.
+    <span class="keys">Drag the divider or use ←/→. Hold Space to flip. Press D for a diff.</span><span class="touch">Drag across the picture to compare. Hold to flip shows one image, then the other.</span>
   </div></div>
 </main>
 <footer><span id="dims">No images loaded</span><span id="sizes"></span><span>Nearest-neighbor scaling, every art pixel the same size</span></footer>
@@ -181,6 +190,8 @@ function dragDivider(stage) {
   const end = e => { if (e.pointerId === pointer) pointer = null; };
   stage.addEventListener("pointerdown", e => { if (pointer !== null || e.button) return; pointer = e.pointerId; stage.setPointerCapture(pointer); follow(e); });
   stage.addEventListener("pointermove", follow);
+  // A slow touch would open the image menu and end the drag. A right click still opens it.
+  stage.addEventListener("contextmenu", e => { if (pointer !== null) e.preventDefault(); });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) stage.addEventListener(type, end);
 }
 // Holding shows all of Before. The divider waits at the left edge, so letting go shows all of After.
