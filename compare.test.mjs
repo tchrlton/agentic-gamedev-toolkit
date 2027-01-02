@@ -228,6 +228,34 @@ test("a file that is not an image is named, and the last good picture stays wher
   await tab.close();
 });
 
+test("swap trades the two sides, their names and their problems", { skip }, async () => {
+  const pick = random(seed), b = sprite(pick, 12, 10), a = sprite(pick, 9, 14), note = `COMPARE_SEED=${seed}`;
+  const tab = await open(link(b, a));
+  await tab.until("document.querySelector('.handle')");
+  const choose = (input, name, rows) => tab.evaluate(`{
+    const files = new DataTransfer(), bytes = Uint8Array.from(atob("${(rows ? png(rows) : Buffer.from("no image")).toString("base64")}"), c => c.charCodeAt());
+    files.items.add(new File([bytes], "${name}", { type: "image/png" }));
+    ${input}.files = files.files; ${input}.dispatchEvent(new Event("change"));
+  }`);
+  const text = id => tab.evaluate(`document.querySelector("#${id}").textContent`);
+  await choose("fileB", "old.png", b);
+  await tab.until("dims.textContent.includes('old.png')");
+  await choose("fileA", "broken.png");
+  await tab.until("notice.textContent");
+  await tab.evaluate("document.querySelector('#swap').click()");
+  await checkSides(tab, a, b, 0.5, `${note} swapped`);
+  assert.match(await text("dims"), /^Before 9×14 · After old\.png 12×10/);
+  assert.equal(await text("notice"), "Could not open broken.png as an image. Still showing the last Before image.");
+  assert.deepEqual(await tab.evaluate("[fileB.files[0]?.name, fileA.files[0]?.name]"), ["broken.png", "old.png"]);
+  // An image still loading goes with its side. Another swap puts everything back.
+  await tab.evaluate(`load("data:image/png;base64,${png(a).toString("base64")}", "before", "late.png"); swap()`);
+  await tab.until("dims.textContent.includes('late.png')");
+  assert.match(await text("dims"), /^Before old\.png 12×10 · After late\.png 9×14/);
+  assert.equal(await text("notice"), "");
+  await checkSides(tab, b, a, 0.5, `${note} swapped back`);
+  await tab.close();
+});
+
 test("the divider answers the keys of a slider", { skip }, async () => {
   const pick = random(seed), tab = await open(link(sprite(pick, 8, 8), sprite(pick, 8, 8)));
   await tab.until("document.querySelector('.handle')");

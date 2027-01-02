@@ -21,6 +21,7 @@
   @media (hover:hover) and (pointer:fine) { button:hover { border-color:var(--accent); } }
   .touch { display:none; }
   @media (pointer:coarse) {
+    header { column-gap:8px; }
     button, select, input[type=file] { min-height:44px; font-size:16px; }
     input[type=file] { padding:8px; }
     .keys { display:none; } .touch { display:inline; }
@@ -57,8 +58,9 @@
   <h1>Before / after</h1>
   <label>Before <input type="file" id="fileB" accept="image/*"></label>
   <label>After <input type="file" id="fileA" accept="image/*"></label>
+  <button id="swap" title="Use Before as After, and After as Before">Swap</button>
   <label>Zoom <select id="zoom"></select></label>
-  <button id="swap" title="Hold to see all of Before, release to see all of After (Space)">Hold to flip</button>
+  <button id="flip" title="Hold to see all of Before, release to see all of After (Space)">Hold to flip</button>
   <button id="diff" aria-pressed="false" title="Highlight changed pixels (D)">Diff</button>
 </header>
 <main>
@@ -83,11 +85,30 @@ for (const z of ZOOMS) zoomSel.add(new Option(z + "×", z));
 // The newest choice for a side wins, even when an earlier one finishes loading later.
 const newest = {}, problems = {};
 function load(src, which, name) {
-  const img = newest[which] = new Image(), side = which === "before" ? "Before" : "After";
-  const done = problem => { problems[which] = problem; render(); tell(); };
-  img.onload = () => { if (newest[which] === img) { state[which] = img; img.title = name; done(""); } };
-  img.onerror = () => { if (newest[which] === img) done(`Could not open ${name || "the " + side + " file"} as an image.` + (state[which] ? ` Still showing the last ${side} image.` : "")); };
+  const img = newest[which] = new Image();
+  // Swap can move an image to the other side before it loads, so look up where it belongs now.
+  const done = loaded => {
+    const side = ["before", "after"].find(s => newest[s] === img);
+    if (!side) return;
+    if (loaded) state[side] = img;
+    problems[side] = loaded ? null : { name };
+    render(); tell();
+  };
+  img.title = name;
+  img.onload = () => done(true);
+  img.onerror = () => done(false);
   img.src = src;
+}
+function problemOn(which) {
+  if (!problems[which]) return "";
+  const side = which === "before" ? "Before" : "After";
+  return `Could not open ${problems[which].name || "the " + side + " file"} as an image.` + (state[which] ? ` Still showing the last ${side} image.` : "");
+}
+// Everything a side owns moves with it: the picture, one still loading, a problem and the name in the file box.
+function swap() {
+  for (const sides of [state, newest, problems]) [sides.before, sides.after] = [sides.after, sides.before];
+  const files = $("fileB").files; $("fileB").files = $("fileA").files; $("fileA").files = files;
+  render(); tell();
 }
 const loadFile = (file, which) => load(URL.createObjectURL(file), which, file.name);
 // Screen pixels are whole even when the display or browser zoom is not, so every art pixel gets the same width.
@@ -133,7 +154,7 @@ function add(parent, tag, className, text = "") {
 
 // Builds the stage for a new image, zoom or diff. Moving the divider only calls place().
 let parts = null, diffProblem = "";
-const tell = () => { $("notice").textContent = [problems.drop, problems.before, problems.after, diffProblem].filter(Boolean).join(" "); };
+const tell = () => { $("notice").textContent = [problems.drop, problemOn("before"), problemOn("after"), diffProblem].filter(Boolean).join(" "); };
 function render() {
   const { before: b, after: a } = state;
   if (!b && !a) return;
@@ -236,14 +257,15 @@ function fromFile(input, which) { input.addEventListener("change", () => { const
 fromFile($("fileB"), "before"); fromFile($("fileA"), "after");
 zoomSel.addEventListener("change", () => { state.zoom = +zoomSel.value; render(); letGo(zoomSel); });
 $("diff").addEventListener("click", () => { state.diff = !state.diff; $("diff").setAttribute("aria-pressed", state.diff); render(); letGo($("diff")); });
-$("swap").addEventListener("pointerdown", () => flip(true));
+$("swap").addEventListener("click", () => { swap(); letGo($("swap")); });
+$("flip").addEventListener("pointerdown", () => flip(true));
 // Screen readers send a click with no press to hold, so it switches instead.
-$("swap").addEventListener("click", e => { if (e.detail) letGo($("swap")); else flip(state.whole !== "before"); });
+$("flip").addEventListener("click", e => { if (e.detail) letGo($("flip")); else flip(state.whole !== "before"); });
 for (const type of ["pointerup", "pointercancel", "blur"]) addEventListener(type, () => flip(false));
 addEventListener("keydown", e => {
-  const on = e.target.tagName, swap = e.target === $("swap");
+  const on = e.target.tagName, held = e.target === $("flip");
   if (on === "SELECT" || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (swap ? e.key === " " || e.key === "Enter" : e.key === " " && on !== "BUTTON" && on !== "INPUT") { e.preventDefault(); flip(true); }
+  if (held ? e.key === " " || e.key === "Enter" : e.key === " " && on !== "BUTTON" && on !== "INPUT") { e.preventDefault(); flip(true); }
   if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && parts?.handle) {
     moveTo(state.split + (e.key === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.1 : 0.02));
     parts.handle.focus();
@@ -253,7 +275,7 @@ addEventListener("keydown", e => {
   if (e.key === "d" || e.key === "D") $("diff").click();
 });
 addEventListener("keyup", e => {
-  if (e.target === $("swap") && e.key === " ") e.preventDefault();
+  if (e.target === $("flip") && e.key === " ") e.preventDefault();
   if (e.key === " " || e.key === "Enter") flip(false);
 });
 addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drop"); });
