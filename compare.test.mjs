@@ -142,6 +142,8 @@ test("each side of the divider shows its own image, transparent pixels included"
     assert.ok(box.y + box.height <= 700 && box.width <= 900, `${note}: both images fit the window`);
     await tab.mouse("mousePressed", box.x + box.width / 2, box.y + box.height / 2);
     for (const at of [0.2, 0.9, split]) {
+      // Turning the diff on and off rebuilds the picture, and the drag has to survive it.
+      if (at === 0.9) await tab.evaluate("diff.click(), diff.click()");
       await tab.mouse("mouseMoved", box.x + box.width * at, box.y + 20);
       assert.ok(Math.abs(await tab.evaluate(valueNow) - at * 100) <= 1, `${note}: the divider follows the pointer to ${at}`);
     }
