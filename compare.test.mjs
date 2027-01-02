@@ -81,6 +81,7 @@ async function open(query = "", { width = 900, height = 700 } = {}) {
     evaluate, until, box,
     shot: async () => decodePng(Buffer.from((await call("Page.captureScreenshot", { format: "png" })).data, "base64")),
     mouse: (type, x, y) => call("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }),
+    touch: (type, x, y) => call("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }),
     key: (type, key, code = key) => call("Input.dispatchKeyEvent", { type, key, code, windowsVirtualKeyCode: { " ": 32, Enter: 13, Home: 36, End: 35 }[key] ?? 0, text: type === "keyDown" && key === " " ? " " : undefined }),
     close: () => send("Target.closeTarget", { targetId }),
   };
@@ -114,8 +115,8 @@ const CHECKER = ["34,34,34", "42,42,42"];
 // Compares every screen pixel of the stage with the source of the side it is on. Each art pixel must cover the same whole number.
 async function checkSides(page, b, a, split, note) {
   const width = Math.max(b[0].length, a[0].length), height = Math.max(b.length, a.length), box = await page.box();
-  // The handle covers some art, so hide it. The layers under test stay as they are.
-  await page.evaluate("document.head.append(Object.assign(document.createElement('style'), { textContent: '.handle { visibility: hidden }' }))");
+  // The handle covers some art, so make it clear. It still takes the mouse. The layers under test stay as they are.
+  await page.evaluate("document.head.append(Object.assign(document.createElement('style'), { textContent: '.handle { opacity: 0 }' }))");
   const { width: across, rgba } = await page.shot(), scale = across / await page.evaluate("innerWidth");
   const left = Math.round(box.x * scale), top = Math.round(box.y * scale), size = Math.round(box.width * scale / width);
   assert.ok(Math.abs(box.width * scale / width - size) < 0.01, `${note}: an art pixel is ${box.width * scale / width} screen pixels wide`);
@@ -153,6 +154,26 @@ test("each side of the divider shows its own image, transparent pixels included"
   }
 });
 
+test("a touch that scrolls the page leaves the divider alone", { skip }, async () => {
+  const pick = random(seed), tab = await open(link(sprite(pick, 8, 40), sprite(pick, 8, 40), 16));
+  await tab.until("document.querySelector('.handle')");
+  const box = await tab.box(), x = box.x + box.width * 0.8;
+  await tab.touch("touchStart", x, 500);
+  for (let y = 480; y >= 300; y -= 20) await tab.touch("touchMove", x, y);
+  await tab.touch("touchEnd");
+  await tab.until("scrollY > 50");
+  assert.equal(await tab.evaluate(valueNow), 50);
+  await tab.evaluate("scrollTo(0, 0)");
+  // A sideways touch is a drag, and a tap moves the divider to the finger.
+  await tab.touch("touchStart", box.x + box.width * 0.5, 300);
+  for (const at of [0.6, 0.7, 0.8]) await tab.touch("touchMove", box.x + box.width * at, 300);
+  await tab.touch("touchEnd");
+  assert.ok(Math.abs(await tab.evaluate(valueNow) - 80) <= 1);
+  await tab.touch("touchStart", box.x + box.width * 0.25, 300); await tab.touch("touchEnd");
+  assert.ok(Math.abs(await tab.evaluate(valueNow) - 25) <= 1);
+  await tab.close();
+});
+
 test("flip compares the two whole images, and the diff counts every changed pixel", { skip }, async () => {
   const pick = random(seed), b = sprite(pick, 12, 10), a = sprite(pick, 9, 14), note = `COMPARE_SEED=${seed}`;
   const tab = await open(link(b, a));
@@ -161,6 +182,10 @@ test("flip compares the two whole images, and the diff counts every changed pixe
   await checkSides(tab, b, a, 1, `${note} holding`);
   await tab.key("keyUp", " ", "Space");
   await checkSides(tab, b, a, 0, `${note} released`);
+  // The divider is where it was, and pressing its knob brings it back without a jump, even off center.
+  const box = await tab.box(), x = box.x + box.width / 2 + 7, y = box.y + box.height + 14;
+  await tab.mouse("mousePressed", x, y); await tab.mouse("mouseReleased", x, y);
+  await checkSides(tab, b, a, 0.5, `${note} divider back`);
   // A focused button keeps its own keys.
   await tab.evaluate("document.querySelector('#diff').focus()");
   await tab.key("keyDown", " ", "Space"); await tab.key("keyUp", " ", "Space");
