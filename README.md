@@ -6,6 +6,8 @@ Original agent skills for playtesting, scene readability and input feel, plus a 
 
 Copy a skill folder into your project’s `.agents/skills` or `.claude/skills` and keep the MIT notice. Start with `playability-audit` when you can’t name the problem yet. The timing analyzer reads a JSON array of frame durations in milliseconds and needs Node 22+.
 
+For expensive calculations, see [Wasm optimization](skills/wasm-optimization/SKILL.md).
+
 ## Quick start
 
 ```sh
