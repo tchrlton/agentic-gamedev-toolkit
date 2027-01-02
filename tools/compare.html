@@ -19,7 +19,11 @@
   button[aria-pressed=true] { border-color:var(--accent); color:var(--accent); }
   :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   main { flex:1; display:flex; flex-direction:column; overflow:auto; padding:12px 20px 36px; }
-  #notice { margin:0 auto 32px; overflow-wrap:anywhere; min-height:20px; max-width:720px; text-align:center; color:var(--accent); }
+  /* Always holds its lines, so a diff count or a problem never moves the picture. */
+  #status { margin:0 auto 32px; overflow-wrap:anywhere; min-height:1.45em; max-width:720px; text-align:center; font-variant-numeric:tabular-nums; }
+  #notice { color:var(--accent); }
+  #zoom { width:4.75em; }
+  @media (max-width:600px) { #status { min-height:2.9em; } }
   #view { flex:1; display:grid; place-items:center; }
   .stage { position:relative; user-select:none; touch-action:none; background:
       repeating-conic-gradient(#222 0 25%, #2a2a2a 0 50%) 0 0 / 16px 16px; }
@@ -45,14 +49,14 @@
   <button id="diff" aria-pressed="false" title="Highlight changed pixels (D)">Diff</button>
 </header>
 <main>
-  <p id="notice" role="status"></p>
+  <p id="status" role="status"><span id="notice"></span> <span id="changed"></span></p>
   <div id="view"><div class="empty" id="empty">
     Drop two images here, choose them above, or open this page with
     <code>?before=old.png&amp;after=new.png</code>.<br><br>
     Drag the divider or use ←/→. Hold Space to flip. Press D for a diff.
   </div></div>
 </main>
-<footer><span id="dims">No images loaded</span><span id="changed"></span><span>Nearest-neighbor scaling, every art pixel the same size</span></footer>
+<footer><span id="dims">No images loaded</span><span id="sizes"></span><span>Nearest-neighbor scaling, every art pixel the same size</span></footer>
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
@@ -81,7 +85,7 @@ function canvasFor(images) {
   return { w, h, at: i => [Math.floor((w - i.naturalWidth) / 2), h - i.naturalHeight] };
 }
 function fitZoom({ w, h }) {
-  const wide = innerWidth - 60, tall = innerHeight - document.querySelector("header").offsetHeight - document.querySelector("footer").offsetHeight - 100;
+  const wide = innerWidth - 60, tall = innerHeight - document.querySelector("header").offsetHeight - document.querySelector("footer").offsetHeight - $("status").offsetHeight - 80;
   return ZOOMS.filter(z => scaleOf(z) <= Math.min(wide / w, tall / h)).at(-1) || 1;
 }
 function pixels(img, { w, h, at }) {
@@ -117,9 +121,9 @@ const tell = () => { $("notice").textContent = [problems.drop, problems.before, 
 function render() {
   const { before: b, after: a } = state;
   if (!b && !a) return;
-  const canvas = canvasFor([b, a].filter(Boolean));
+  const canvas = canvasFor([b, a].filter(Boolean)), dim = i => i ? i.naturalWidth + "×" + i.naturalHeight : "—";
+  $("sizes").textContent = b && a && dim(b) !== dim(a) ? "Sizes differ, lined up at the bottom center" : "";
   // File names can wrap the footer, so write them before measuring the room for the picture.
-  const dim = i => i ? i.naturalWidth + "×" + i.naturalHeight : "—";
   const about = i => [i?.title, dim(i)].filter(Boolean).join(" ");
   const dims = "Before " + about(b) + " · After " + about(a);
   $("dims").textContent = dims + " · 16× zoom";
@@ -154,8 +158,7 @@ function render() {
   if (![...zoomSel.options].some(o => +o.value === zoom)) zoomSel.add(new Option(zoom + "×", zoom), [...zoomSel.options].find(o => +o.value > zoom));
   zoomSel.value = zoom;
   $("dims").textContent = dims + " · " + zoom + "× zoom";
-  const resized = b && a && dim(b) !== dim(a) ? "Sizes differ, lined up at the bottom center" : "";
-  $("changed").textContent = [diff && diff.changed.toLocaleString() + " of " + (canvas.w * canvas.h).toLocaleString() + " pixels changed", resized].filter(Boolean).join(" · ");
+  $("changed").textContent = diff ? diff.changed.toLocaleString() + " of " + (canvas.w * canvas.h).toLocaleString() + " pixels changed" : "";
   diffProblem = !state.diff || diff ? "" : b && a
     ? "No diff: the browser blocks reading images linked from disk. Drop both files here or choose them above."
     : "Diff needs a before and an after image.";

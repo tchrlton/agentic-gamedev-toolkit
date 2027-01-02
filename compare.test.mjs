@@ -183,10 +183,13 @@ test("a diff the browser blocks says so and keeps the After label", { skip }, as
   await tab.close();
 });
 
-test("a file that is not an image is named, and the last good picture stays", { skip }, async () => {
-  const pick = random(seed);
-  const tab = await open(link(sprite(pick, 8, 8), sprite(pick, 8, 8)));
+test("a file that is not an image is named, and the last good picture stays where it is", { skip }, async () => {
+  const pick = random(seed), tab = await open(link(sprite(pick, 8, 8), sprite(pick, 8, 8)), { width: 500 });
   await tab.until("document.querySelector('.handle')");
+  const place = await tab.box();
+  await tab.evaluate("diff.click()");
+  assert.deepEqual(await tab.box(), place, "a diff count does not move the picture");
+  await tab.evaluate("diff.click()");
   const choose = name => tab.evaluate(`{
     const files = new DataTransfer(); files.items.add(new File(["not an image"], "${name}", { type: "image/png" }));
     fileA.files = files.files; fileA.dispatchEvent(new Event("change"));
@@ -194,7 +197,7 @@ test("a file that is not an image is named, and the last good picture stays", { 
   await choose("broken.png");
   await tab.until("document.querySelector('#notice').textContent");
   assert.equal(await tab.evaluate("document.querySelector('#notice').textContent"), "Could not open broken.png as an image. Still showing the last After image.");
-  assert.ok(await tab.evaluate("!!document.querySelector('.handle')"));
+  assert.deepEqual(await tab.box(), place, "a problem does not move the picture");
   await tab.close();
 });
 
